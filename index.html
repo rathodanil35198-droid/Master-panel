@@ -129,6 +129,11 @@
 
     .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 10000; padding: 15px; }
     .modal-content { background: white; padding: 20px; border-radius: 10px; max-width: 420px; width: 100%; text-align: center; max-height: 90vh; overflow-y: auto; }
+
+    .district-grid { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+    .taluk-grid { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+    .geo-chip { padding: 5px 8px; border-radius: 5px; border: 1px solid #1976d2; background: #e3f2fd; color: #0d47a1; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+    .geo-chip.active-geo { background: #1976d2; color: #fff; }
   </style>
 </head>
 <body>
@@ -239,7 +244,7 @@
 
     <!-- TAB 6: RETURNS & URGENT ORDERS -->
     <div id="returnsTab" style="display:none;">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ ಆರ್ಡರ್ಸ್, ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಚಾರ್ಜ್ & UPI ರೀಫಂಡ್</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ ಆರ್ಡರ್ಸ್ (DTDC ರಿಟರ್ನ್), ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಚಾರ್ಜ್ & UPI ರೀಫಂಡ್</h3>
       <div id="returnsListContainer"></div>
     </div>
   </div>
@@ -256,6 +261,18 @@
     let defaultReturnDeliveryCharge = 50; // ರಿಟರ್ನ್ ಆದಾಗ ಕಡಿತವಾಗುವ ಡೆಲಿವರಿ ಚಾರ್ಜ್ (ರೂ. 50)
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
+
+    // 5 ಜಿಲ್ಲೆಗಳು ಮತ್ತು ತಾಲೂಕುಗಳ ಪಟ್ಟಿ (ಪ್ರತಿ ಜಿಲ್ಲೆಯಲ್ಲಿ 7 ತಾಲೂಕುಗಳು)
+    const FIVE_DISTRICTS_TALUKS = {
+      "ಯಾದಗಿರಿ": ["ಶಹಾಪುರ್", "ಸುರಪುರ್", "ಯಾದಗಿರಿ", "ಗುರುಮಠಕಲ್", "ವಡಗೇರಾ", "ಹುಣಸಗಿ", "ಕಕ್ಕೇರಾ"],
+      "ಕಲಬುರಗಿ": ["ಜೇವರ್ಗಿ", "ಕಲಬುರಗಿ", "ಆಳಂದ", "ಅಫಜಲಪುರ", "ಚಿಂಚೋಳಿ", "ಸೇಡಂ", "ಚಿತ್ತಾಪುರ"],
+      "ರಾಯಚೂರು": ["ರಾಯಚೂರು", "ಮಾನ್ವಿ", "ಸಿಂಧನೂರು", "ಲಿಂಗಸುಗೂರು", "ದೇವದುರ್ಗ", "ಸಿರವಾರ", "ಮಸ್ಕಿ"],
+      "ವಿಜಯಪುರ": ["ವಿಜಯಪುರ", "ಇಂಡಿ", "ಸಿಂದಗಿ", "ಮುದ್ದೇಬಿಹಾಳ", "ಬಸವನ ಬಾಗೇವಾಡಿ", "ತಾಳಿಕೋಟೆ", "ಚಡಚಣ"],
+      "ಬೀದರ್": ["ಬೀದರ್", "ಬಸವಕಲ್ಯಾಣ", "ಭಾಲ್ಕಿ", "ಹುಮನಾಬಾದ್", "ಔರಾದ್", "ಚಿಟಗುಪ್ಪ", "ಕಮಲನಗರ"]
+    };
+
+    let selectedDistrictByOrder = {};
+    let selectedTalukByOrder = {};
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -396,6 +413,27 @@
       );
     }
 
+    function findMatchingDeliveryBoys(districtName, talukName) {
+      if (!districtName && !talukName) return [];
+      const dClean = (districtName || '').trim().toLowerCase();
+      const tClean = (talukName || '').trim().toLowerCase();
+      return allDeliveryBoys.filter(b => {
+        const bTaluk = (b.taluk || '').trim().toLowerCase();
+        const bVillage = (b.village || '').trim().toLowerCase();
+        const bDistrict = (b.district || '').trim().toLowerCase();
+        const talukMatch = tClean && (bTaluk.includes(tClean) || tClean.includes(bTaluk) || bVillage.includes(tClean));
+        const districtMatch = dClean && (!bDistrict || bDistrict.includes(dClean) || dClean.includes(bDistrict));
+        return talukMatch && districtMatch;
+      });
+    }
+
+    function buildDtdcTrackUrl(awbNumber) {
+      const cleanAwb = encodeURIComponent((awbNumber || '').trim());
+      return cleanAwb
+        ? `https://www.dtdc.in/trace.asp?strCnno=${cleanAwb}`
+        : `https://www.dtdc.in/trace.asp`;
+    }
+
     function loadMasterData() {
       window.onSnapshot(window.collection(window.db, "master_banners"), (snap) => {
         allBanners = [];
@@ -426,6 +464,7 @@
         allDeliveryBoys = [];
         snap.forEach(d => allDeliveryBoys.push({ docId: d.id, ...d.data() }));
         renderDeliveryBoys(allDeliveryBoys);
+        renderOrders(allOrders);
       });
 
       processCustomers();
@@ -489,9 +528,15 @@
         let itemOnlyPrice = getOrderItemOnlyPrice(o);
         let orderDelCharge = getOrderDeliveryCharge(o);
         let isPackedByShop = isShopPackedOrder(o);
+        let isMasterApprovedLocal = Boolean(o.masterApprovedForLocalDelivery === true);
         let dtdcOtp = o.dtdcOtp || o.pickupOtp || o.deliveryOtp || String(1000 + ((Math.abs((o.orderId || o.id || '').split('').reduce((a,c)=>a+c.charCodeAt(0),0))) % 8999));
-        let isDtdcCompleted = Boolean(o.dtdcCompleted === true || o.status === 'DTDC_COMPLETED' || o.status === 'DELIVERED' || o.status === 'STEP_4');
+        let isDtdcDeliveredNow = Boolean(o.dtdcDelivered === true || o.dtdcCompleted === true || o.status === 'DTDC_DELIVERED' || o.status === 'DTDC_COMPLETED' || o.status === 'DELIVERED' || o.status === 'STEP_4');
         let isFinalSuccess = Boolean(o.deliverySuccess === true || o.status === 'DELIVERED' || o.status === 'STEP_4');
+
+        let activeDistrict = selectedDistrictByOrder[o.id] || o.originDistrict || 'ಯಾದಗಿರಿ';
+        let activeTaluk = selectedTalukByOrder[o.id] || o.originTaluk || (FIVE_DISTRICTS_TALUKS[activeDistrict]?.[0] || 'ಶಹಾಪುರ್');
+        let districtTaluks = FIVE_DISTRICTS_TALUKS[activeDistrict] || [];
+        let matchedBoys = findMatchingDeliveryBoys(activeDistrict, activeTaluk);
 
         let cleanUtr = upiTxn.trim().toLowerCase();
         let isDuplicateUtr = (cleanUtr && cleanUtr !== 'ನಮೂದಿಸಿಲ್ಲ' && utrCounts[cleanUtr] > 1);
@@ -501,6 +546,12 @@
         let orderHeaderBadge = isNewestOrder
           ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ</div>`
           : `<div style="background:#e0e0e0; color:#424242; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">🕒 ಹಳೆಯ ಆರ್ಡರ್</div>`;
+
+        let packedMasterBanner = isPackedByShop
+          ? `<div style="background:#fff8e1; border:1px solid #ffb300; color:#e65100; padding:6px 8px; border-radius:5px; font-size:0.76rem; font-weight:800; margin-bottom:6px;">
+               📦 ಅಂಗಡಿ ಮಾಲೀಕರು "ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ" ಒತ್ತಿದ್ದಾರೆ — ಆರ್ಡರ್ ನೇರವಾಗಿ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಹೋಗದೆ ಮೊದಲು ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಲ್ಲಿ ಕಾಣುತ್ತಿದೆ!
+             </div>`
+          : '';
 
         let modeLabelBadge = deliveryMode === 'DTDC'
           ? `<span class="mode-badge-dtdc">📦 DTDC ಕೊರಿಯರ್ ಆರ್ಡರ್</span>`
@@ -523,35 +574,75 @@
           </div>
         ` : '';
 
+        let districtButtonsHtml = Object.keys(FIVE_DISTRICTS_TALUKS).map(dist =>
+          `<button type="button" class="geo-chip ${activeDistrict === dist ? 'active-geo' : ''}" onclick="selectOrderDistrict('${o.id}', '${dist}')">${dist}</button>`
+        ).join('');
+
+        let talukButtonsHtml = districtTaluks.map(tlk =>
+          `<button type="button" class="geo-chip ${activeTaluk === tlk ? 'active-geo' : ''}" onclick="selectOrderTaluk('${o.id}', '${activeDistrict}', '${tlk}')">${tlk}</button>`
+        ).join('');
+
+        let boyAvailabilityHtml = matchedBoys.length > 0
+          ? `<div style="background:#e8f5e9; color:#1b5e20; border:1px solid #a5d6a7; padding:6px; border-radius:5px; font-size:0.75rem; font-weight:700; margin-top:5px;">
+               ✅ ${activeDistrict} - ${activeTaluk} ತಾಲೂಕಿನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿರುವ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಲಭ್ಯ ಇದ್ದಾರೆ (${matchedBoys.map(b => b.name).join(', ')}). ಇವರಿಗೆ ಮಾತ್ರ ಆರ್ಡರ್ ಕಳಿಸಬಹುದು.
+             </div>`
+          : `<div style="background:#ffebee; color:#c62828; border:1px solid #ef9a9a; padding:6px; border-radius:5px; font-size:0.75rem; font-weight:700; margin-top:5px;">
+               ❌ ಈ ತಾಲೂಕಲ್ಲಿ (${activeDistrict} - ${activeTaluk}) ಯಾವ ಡೆಲಿವರಿ ಬಾಯ್ ಲಭ್ಯ ಇಲ್ಲ! (ಇಲ್ಲಿ ಆ್ಯಪ್‌ನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿಲ್ಲ — ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಹೋಗುವುದಿಲ್ಲ; DTDC ಬಳಸಿ).
+             </div>`;
+
         let shippingActionHtml = `
           <div style="background:#f0f4f8; padding:8px; border-radius:6px; margin-top:8px; font-size:0.8rem;">
-            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ:</b>
-            <div style="display:flex; gap:6px; margin-top:6px;">
-              <button class="btn btn-primary" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'LOCAL', '${dtdcOtp}')">🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್</button>
-              <button class="btn btn-warning" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'DTDC', '${dtdcOtp}')">📦 DTDC ಕೊರಿಯರ್ ಪಿಕಪ್</button>
+            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ & ಆರ್ಡರ್ ಎಲ್ಲಿಂದ ಬಂದಿದೆ ಆಯ್ಕೆಮಾಡಿ:</b>
+            <div style="margin-top:6px;">
+              <div style="font-size:0.73rem; font-weight:700; color:#1565c0;">📍 1. ಜಿಲ್ಲೆ ಆಯ್ಕೆ ಮಾಡಿ (5 ಜಿಲ್ಲೆಗಳು):</div>
+              <div class="district-grid">${districtButtonsHtml}</div>
+              <div style="font-size:0.73rem; font-weight:700; color:#1565c0; margin-top:4px;">📌 2. ${activeDistrict} ಜಿಲ್ಲೆಯ ತಾಲೂಕುಗಳು (7 ತಾಲೂಕುಗಳು):</div>
+              <div class="taluk-grid">${talukButtonsHtml}</div>
+              ${boyAvailabilityHtml}
+            </div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn btn-primary" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'LOCAL', '${dtdcOtp}', '${activeDistrict}', '${activeTaluk}')">🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್</button>
+              <button class="btn btn-warning" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'DTDC', '${dtdcOtp}', '${activeDistrict}', '${activeTaluk}')">📦 DTDC ಕೊರಿಯರ್ ಪಿಕಪ್</button>
             </div>
           </div>
         `;
 
         if (deliveryMode === 'LOCAL') {
-          let localStepText = isPackedByShop
-            ? `✔ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡಿದ್ದಾರೆ — ನಿಮ್ಮ ಹತ್ತಿರದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-            : `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಕನ್ಫರ್ಮ್ ಮಾಡಿ <b>"ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ"</b> ಬಟನ್ ಒತ್ತಿದ ತಕ್ಷಣ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಹೋಗುತ್ತದೆ (ಈಗ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಹೋಗಿಲ್ಲ).`;
+          let localStatusMessage = '';
+          if (!isPackedByShop) {
+            localStatusMessage = `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ ಒತ್ತಿದ ತಕ್ಷಣ ಮೊದಲು ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಲ್ಲಿ ಬರುತ್ತದೆ.`;
+          } else if (matchedBoys.length === 0) {
+            localStatusMessage = `❌ <b>${activeDistrict} - ${activeTaluk}</b> ತಾಲೂಕಲ್ಲಿ ಯಾವ ಡೆಲಿವರಿ ಬಾಯ್ ಲಭ್ಯ ಇಲ್ಲ (ನಮ್ಮ ಆ್ಯಪ್‌ನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿಲ್ಲ) — ಆದ್ದರಿಂದ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿಲ್ಲ.`;
+          } else if (!isMasterApprovedLocal) {
+            localStatusMessage = `🛑 ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡಿದ್ದಾರೆ — ಆರ್ಡರ್ ಈಗ ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಲ್ಲಿದೆ. <b>${activeDistrict} - ${activeTaluk}</b> ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ (${matchedBoys[0].name}) ಗೆ ಕಳಿಸಲು ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ.`;
+          } else {
+            localStatusMessage = `✔ <b>${activeDistrict} - ${activeTaluk}</b> ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ (${matchedBoys[0].name}) ಗೆ ಮಾತ್ರ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ.`;
+          }
 
           shippingActionHtml = `
             <div style="background:#e8f5e9; padding:7px; border-radius:6px; margin-top:8px; font-size:0.78rem; color:#1b5e20;">
-              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್:</b><br>
-              ${localStepText}
-              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
+              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ (${activeDistrict} - ${activeTaluk}):</b><br>
+              ${localStatusMessage}
+              ${(isPackedByShop && matchedBoys.length > 0 && !isMasterApprovedLocal)
+                ? `<div style="margin-top:6px;"><button class="btn btn-success" style="width:100%; padding:6px;" onclick="dispatchToLocalTalukBoy('${o.id}', '${activeDistrict}', '${activeTaluk}', '${matchedBoys[0].id}', '${matchedBoys[0].name}')">🚀 ${activeTaluk} ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳಿಸಿ</button></div>`
+                : ''
+              }
+              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}', '${activeDistrict}', '${activeTaluk}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
             </div>
           `;
         } else if (deliveryMode === 'DTDC') {
           let shopQr = (allShops.find(s => String(s.id) === String(o.shopId))?.qrPhoto) || MASTER_PAYMENT_QR;
           let shopUpi = (allShops.find(s => String(s.id) === String(o.shopId))?.upiId) || MASTER_PAYMENT_UPI;
+          let dtdcTrackLink = buildDtdcTrackUrl(dtdcAwb);
 
           shippingActionHtml = `
             <div style="background:#fff3e0; border:1px solid #ffb74d; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem;">
               <b>📦 DTDC ಕೊರಿಯರ್ ವಿವರ & OTP (ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ):</b><br>
+              <div style="background:#e8eaf6; border:1px solid #9fa8da; padding:6px; border-radius:5px; margin:5px 0;">
+                <b>📍 ಆಯ್ಕೆಯಾದ ಸ್ಥಳ:</b> ${activeDistrict} — ${activeTaluk}<br>
+                <span style="font-size:0.72rem; color:#1a237e;"><b>${activeDistrict} — ${activeTaluk}</b> ಹತ್ತಿರದ DTDC ಕೊರಿಯರ್ ಬಳಿಗೆ ಆರ್ಡರ್ ತಲುಪುವಂತೆ ವ್ಯವಸ್ಥೆ ಮಾಡಲಾಗಿದೆ.</span>
+              </div>
+
               <div style="background:#e3f2fd; border:1px solid #90caf9; padding:6px; border-radius:5px; margin:5px 0;">
                 <b>🔐 DTDC ಮಾಸ್ಟರ್ OTP:</b> <span style="font-size:1.05rem; font-weight:900; color:#0d47a1; letter-spacing:1.5px;">${dtdcOtp}</span><br>
                 <span style="font-size:0.7rem; color:#37474f;">ಗ್ರಾಹಕರಿಗೆ "DTDC ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ" ಎಂದು ಕಾಣುತ್ತದೆ; OTP ಕಾಣುವುದಿಲ್ಲ.</span>
@@ -565,18 +656,22 @@
 
               <div style="display:flex; gap:6px; margin-top:5px;">
                 <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC AWB ನಂಬರ್ ಹಾಕಿ" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
-                <button class="btn btn-success" style="padding:6px 10px;" onclick="saveDtdcAwb('${o.id}')">💾 ಸೇವ್</button>
+                <button class="btn btn-success" style="padding:6px 10px;" onclick="saveDtdcAwb('${o.id}', true)">💾 ಸೇವ್ & ಟ್ರ್ಯಾಕ್</button>
+              </div>
+
+              <div style="margin-top:6px;">
+                <a href="${dtdcTrackLink}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%; padding:6px; font-size:0.75rem;">🔍 DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್ ತೆರೆಯಿರಿ (ನಮ್ಮ ಆರ್ಡರ್ ಎಲ್ಲಿದೆ ನೋಡಿ)</a>
               </div>
 
               <div style="margin-top:7px; padding-top:6px; border-top:1px solid #ffe0b2;">
-                ${!isDtdcCompleted
-                  ? `<button class="btn btn-warning" style="width:100%; padding:7px;" onclick="markDtdcAutoConfirmed('${o.id}')">🔄 DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್ ತೋರಿಸಿ</button>`
-                  : `<div style="background:#e8f5e9; color:#1b5e20; padding:5px 7px; border-radius:4px; font-weight:800; margin-bottom:5px;">✔ ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ (DTDC ಆರ್ಡರ್ ಪೂರ್ಣಗೊಂಡಿದೆ)</div>`
+                ${!isDtdcDeliveredNow
+                  ? `<button class="btn btn-warning" style="width:100%; padding:7px;" onclick="markDtdcDeliveredNow('${o.id}')">📦 DTDC ಕಡೆಯಿಂದ ಡೆಲಿವರಿ ಆಗಿದೆ ಎಂದು ತೋರಿಸಿ</button>`
+                  : `<div style="background:#e8f5e9; color:#1b5e20; padding:6px 8px; border-radius:4px; font-weight:800; margin-bottom:5px;">✅ DTDC ಕಡೆಯಿಂದ ಡೆಲಿವರಿ ಆಗಿದೆ — ಈಗ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ</div>`
                 }
 
                 <div style="margin-top:5px;">
-                  <input type="text" id="dtdc_otp_input_${o.id}" placeholder="OTP ಹಾಕಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ (${dtdcOtp})" style="width:100%; padding:6px; border:1px solid #1976d2; border-radius:4px; font-size:0.78rem; margin-bottom:5px;">
-                  <button class="btn btn-primary" style="width:100%; padding:7px;" onclick="confirmDtdcWithOtp('${o.id}', '${dtdcOtp}')">✅ OTP ಹಾಕಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಿ</button>
+                  <input type="text" id="dtdc_otp_input_${o.id}" placeholder="ಕೊಟ್ಟಿರುವ ಕೋಡ್ / OTP ಹಾಕಿ (${dtdcOtp})" style="width:100%; padding:6px; border:1px solid #1976d2; border-radius:4px; font-size:0.78rem; margin-bottom:5px;">
+                  <button class="btn btn-primary" style="width:100%; padding:7px;" onclick="confirmDtdcWithOtp('${o.id}', '${dtdcOtp}', true)">✅ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ (ಕೋಡ್ ಸೇವ್ & DTDC ಟ್ರ್ಯಾಕ್ ಲಿಂಕ್)</button>
                 </div>
 
                 <div style="margin-top:6px;">
@@ -585,7 +680,7 @@
                 ${isFinalSuccess ? `<div style="margin-top:5px; color:#1b5e20; font-weight:800;">🎉 ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿ ಮುಕ್ತಾಯವಾಗಿದೆ!</div>` : ''}
               </div>
 
-              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
+              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}', '${activeDistrict}', '${activeTaluk}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
             </div>
           `;
         }
@@ -598,6 +693,7 @@
         return `
           <div class="card-box ${isNewestOrder ? '' : 'compact-old-order'}" style="border-left:4px solid ${isFakeOrDuplicate ? '#d32f2f' : (isNewestOrder ? 'var(--success)' : '#90a4ae')};">
             ${orderHeaderBadge}
+            ${packedMasterBanner}
             <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px;">
               ${modeLabelBadge}
               ${paymentStatusBadge}
@@ -617,56 +713,119 @@
       }).join('');
     }
 
-    async function setOrderDeliveryMode(orderId, mode, dtdcOtpVal) {
+    function selectOrderDistrict(orderId, distName) {
+      selectedDistrictByOrder[orderId] = distName;
+      const firstTaluk = (FIVE_DISTRICTS_TALUKS[distName] && FIVE_DISTRICTS_TALUKS[distName][0]) || '';
+      selectedTalukByOrder[orderId] = firstTaluk;
+      renderOrders(allOrders);
+    }
+
+    function selectOrderTaluk(orderId, distName, talukName) {
+      selectedDistrictByOrder[orderId] = distName;
+      selectedTalukByOrder[orderId] = talukName;
+      renderOrders(allOrders);
+    }
+
+    async function dispatchToLocalTalukBoy(orderId, distName, talukName, boyId, boyName) {
+      try {
+        await window.updateDoc(window.doc(window.db, "orders", orderId), {
+          deliveryMode: 'LOCAL',
+          originDistrict: distName,
+          originTaluk: talukName,
+          deliveryBoyId: String(boyId),
+          assignedDeliveryBoyName: boyName,
+          masterApprovedForLocalDelivery: true,
+          updatedAt: window.serverTimestamp()
+        });
+        alert(`✅ ${distName} - ${talukName} ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ (${boyName}) ಗೆ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ!`);
+      } catch(e) { alert("Error: " + e.message); }
+    }
+
+    async function setOrderDeliveryMode(orderId, mode, dtdcOtpVal, distName, talukName) {
+      const chosenDist = distName || selectedDistrictByOrder[orderId] || 'ಯಾದಗಿರಿ';
+      const chosenTaluk = talukName || selectedTalukByOrder[orderId] || 'ಶಹಾಪುರ್';
+
+      if (mode === 'LOCAL') {
+        const matchedBoys = findMatchingDeliveryBoys(chosenDist, chosenTaluk);
+        if (matchedBoys.length === 0) {
+          alert(`❌ ಈ ತಾಲೂಕಲ್ಲಿ (${chosenDist} - ${chosenTaluk}) ಯಾವ ಡೆಲಿವರಿ ಬಾಯ್ ಲಭ್ಯ ಇಲ್ಲ! ಆ್ಯಪ್‌ನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿಲ್ಲದ ಕಾರಣ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಹೋಗುವುದಿಲ್ಲ.`);
+          try {
+            await window.updateDoc(window.doc(window.db, "orders", orderId), {
+              deliveryMode: 'LOCAL',
+              originDistrict: chosenDist,
+              originTaluk: chosenTaluk,
+              masterApprovedForLocalDelivery: false,
+              deliveryBoyId: '',
+              updatedAt: window.serverTimestamp()
+            });
+          } catch(e) {}
+          return;
+        }
+      }
+
       try {
         const updatePayload = {
           deliveryMode: mode,
+          originDistrict: chosenDist,
+          originTaluk: chosenTaluk,
           updatedAt: window.serverTimestamp()
         };
         if (mode === 'DTDC') {
           updatePayload.dtdcOtp = dtdcOtpVal;
           updatePayload.hideOtpFromCustomer = true;
           updatePayload.customerShippingText = 'DTDC ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ';
+          updatePayload.dtdcNearestHub = `${chosenDist} — ${chosenTaluk} ಹತ್ತಿರದ DTDC ಕೊರಿಯರ್ ಕೇಂದ್ರ`;
           updatePayload.qrPhoto = MASTER_PAYMENT_QR;
           updatePayload.upiId = MASTER_PAYMENT_UPI;
         } else if (mode === 'LOCAL') {
+          const matchedBoys = findMatchingDeliveryBoys(chosenDist, chosenTaluk);
           updatePayload.hideOtpFromCustomer = false;
           updatePayload.customerShippingText = 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಮೂಲಕ ಡೆಲಿವರಿ';
+          updatePayload.masterApprovedForLocalDelivery = false;
+          updatePayload.targetTalukBoyId = matchedBoys[0] ? String(matchedBoys[0].id) : '';
+          updatePayload.targetTalukBoyName = matchedBoys[0] ? matchedBoys[0].name : '';
         }
         await window.updateDoc(window.doc(window.db, "orders", orderId), updatePayload);
-        alert(mode === 'DTDC' ? "📦 DTDC ಪಿಕಪ್ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ; ಇಲ್ಲಿ ಮಾಸ್ಟರ್ OTP ಕಾಣಿಸುತ್ತದೆ." : (mode === 'LOCAL' ? "🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ." : "ಮೋಡ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ."));
+        alert(mode === 'DTDC' ? `📦 DTDC ಪಿಕಪ್ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ (${chosenDist} - ${chosenTaluk}). ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ; ಇಲ್ಲಿ ಮಾಸ್ಟರ್ OTP ಕಾಣಿಸುತ್ತದೆ.` : (mode === 'LOCAL' ? `🛵 ${chosenDist} - ${chosenTaluk} ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ ಆಯ್ಕೆಯಾಗಿದೆ.` : "ಮೋಡ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ."));
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    async function markDtdcAutoConfirmed(orderId) {
+    async function markDtdcDeliveredNow(orderId) {
       try {
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
+          dtdcDelivered: true,
           dtdcCompleted: true,
           autoConfirmedByDtdc: true,
-          status: 'DTDC_AUTO_CONFIRMED',
+          status: 'DTDC_DELIVERED',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ ಎಂದು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
+        alert("📦 DTDC ಕಡೆಯಿಂದ ಡೆಲಿವರಿ ಆಗಿದೆ ಎಂದು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ! ಈಗ ನೀವು 'ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್' ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಬಹುದು.");
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    async function confirmDtdcWithOtp(orderId, expectedOtp) {
+    async function confirmDtdcWithOtp(orderId, expectedOtp, openTrackAfter) {
       const entered = (document.getElementById(`dtdc_otp_input_${orderId}`)?.value || '').trim();
+      const awbVal = (document.getElementById(`awb_${orderId}`)?.value || '').trim();
       if (!entered) {
-        alert("ದಯವಿಟ್ಟು DTDC OTP ನಮೂದಿಸಿ.");
+        alert("ದಯವಿಟ್ಟು ಕೊಟ್ಟಿರುವ ಕೋಡ್ / DTDC OTP ನಮೂದಿಸಿ.");
         return;
       }
       if (expectedOtp && entered !== String(expectedOtp).trim()) {
-        alert(`ತಪ್ಪಾದ OTP! ಸರಿಯಾದ DTDC OTP: ${expectedOtp}`);
+        alert(`ತಪ್ಪಾದ ಕೋಡ್ / OTP! ಸರಿಯಾದ ಕೋಡ್: ${expectedOtp}`);
         return;
       }
       try {
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           otpConfirmed: true,
-          status: 'OTP_CONFIRMED',
+          orderConfirmedByMaster: true,
+          dtdcAwbNumber: awbVal || '',
+          status: 'ORDER_CONFIRMED',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ OTP ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಲಾಗಿದೆ! ಈಗ ಕೊನೆಯಲ್ಲಿ 'ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್' ಬಟನ್ ಒತ್ತಿ.");
+        alert("✅ ಕೋಡ್ ಸೇವ್ ಆಗಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ! DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ.");
+        if (openTrackAfter) {
+          window.open(buildDtdcTrackUrl(awbVal), '_blank', 'noopener,noreferrer');
+        }
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -684,7 +843,7 @@
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    async function saveDtdcAwb(orderId) {
+    async function saveDtdcAwb(orderId, openTrackLink) {
       let awbInput = document.getElementById(`awb_${orderId}`).value.trim();
       if (!awbInput) {
         alert("ದಯವಿಟ್ಟು ಸರಿಯಾದ DTDC AWB ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ನಮೂದಿಸಿ.");
@@ -693,10 +852,14 @@
       try {
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           dtdcAwbNumber: awbInput,
+          dtdcTrackUrl: buildDtdcTrackUrl(awbInput),
           status: 'SHIPPED_DTDC',
           updatedAt: window.serverTimestamp()
         });
         alert("✅ DTDC AWB ನಂಬರ್ ಯಶಸ್ವಿಯಾಗಿ ಸೇವ್ ಆಯಿತು!");
+        if (openTrackLink) {
+          window.open(buildDtdcTrackUrl(awbInput), '_blank', 'noopener,noreferrer');
+        }
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -1110,7 +1273,7 @@
       }
     }
 
-    // --- TAB 6: RETURNS / EXCHANGE WITH NET REFUND CALCULATION, UPI & QR ---
+    // --- TAB 6: RETURNS / EXCHANGE WITH DTDC RETURN PICKUP, NET REFUND CALCULATION, UPI & QR ---
     function renderReturnsTab(orders) {
       const container = document.getElementById('returnsListContainer');
       let returnOrders = orders.filter(o => o.isReturned || o.status === 'RETURNED' || o.status === 'RETURN_REQUESTED' || o.isReturnRequested || o.isExchange || o.paymentMode === 'EXCHANGE');
@@ -1123,6 +1286,9 @@
         let prevPaidAmt = Number(o.previousPaidAmount || o.oldAmount || o.totalPrice || o.basePrice || o.itemPrice || 0);
         let currentItemAmt = Number(o.exchangeNewAmount || o.currentItemPrice || o.basePrice || o.itemPrice || 0);
         let isExchangeItem = Boolean(o.isExchange || o.paymentMode === 'EXCHANGE' || o.returnType === 'EXCHANGE');
+        let dtdcReturnAwb = o.dtdcReturnAwb || o.dtdcAwbNumber || '';
+        let dtdcReturnTrackLink = buildDtdcTrackUrl(dtdcReturnAwb);
+        let isDtdcReturnDone = Boolean(o.dtdcReturnReceived === true || o.status === 'RETURN_COMPLETED');
 
         let retCharge = o.returnDeliveryCharge !== undefined && o.returnDeliveryCharge !== null
           ? Number(o.returnDeliveryCharge)
@@ -1147,6 +1313,19 @@
             <b>${o.productName}</b> (${isExchangeItem ? '🔁 ಎಕ್ಸ್ಚೇಂಜ್' : '↩️ ರಿಟರ್ನ್'})<br>
             ಗ್ರಾಹಕರು: ${o.customer ? o.customer.name : 'N/A'} (${o.customer ? o.customer.phone : ''})<br>
             <b>ಗ್ರಾಹಕರ UPI ID:</b> ${custUpi || 'ನಮೂದಿಸಿಲ್ಲ'}<br>
+
+            <div style="background:#fce4ec; border:1px solid #f48fb1; border-radius:6px; padding:7px; margin:6px 0; font-size:0.78rem;">
+              <b>📦 DTDC ಮುಖಾಂತರ ರಿಟರ್ನ್ ಪಡೆಯುವ ವ್ಯವಸ್ಥೆ:</b><br>
+              <span style="color:#880e4f;">ನಮ್ಮಲ್ಲಿ ರಿಟರ್ನ್ ಮಾಡಿದಾಗ DTDC ಕೊರಿಯರ್ ಮುಖಾಂತರವೇ ರಿಟರ್ನ್ ಪಡೆಯಲಾಗುತ್ತದೆ.</span><br>
+              <div style="display:flex; gap:5px; margin-top:5px;">
+                <input type="text" id="ret_awb_${o.id}" value="${dtdcReturnAwb}" placeholder="DTDC ರಿಟರ್ನ್ AWB ನಂಬರ್" style="flex:1; padding:5px; border:1px solid #ccc; border-radius:4px; font-size:0.75rem;">
+                <button class="btn btn-primary" style="padding:5px 8px; font-size:0.72rem;" onclick="saveDtdcReturnPickup('${o.id}')">📦 DTDC ರಿಟರ್ನ್ ಸೇವ್</button>
+              </div>
+              <div style="display:flex; gap:5px; margin-top:5px;">
+                <a href="${dtdcReturnTrackLink}" target="_blank" rel="noopener noreferrer" class="btn btn-warning" style="flex:1; padding:5px; font-size:0.72rem;">🔍 DTDC ರಿಟರ್ನ್ ಟ್ರ್ಯಾಕ್ ಲಿಂಕ್</a>
+                <button class="btn btn-success" style="flex:1; padding:5px; font-size:0.72rem;" onclick="markDtdcReturnReceived('${o.id}')">${isDtdcReturnDone ? '✔ DTDC ರಿಟರ್ನ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ' : '✔ DTDC ರಿಟರ್ನ್ ಪಡೆದಿದೆ'}</button>
+              </div>
+            </div>
 
             <div style="background:#fff3e0; border:1px solid #ffcc80; border-radius:6px; padding:8px; margin:6px 0; font-size:0.8rem;">
               <b>🧮 ಎಕ್ಸ್ಚೇಂಜ್ / ರಿಟರ್ನ್ ಶುದ್ಧ ಮೊತ್ತ ಲೆಕ್ಕಾಚಾರ:</b><br>
@@ -1178,6 +1357,32 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function saveDtdcReturnPickup(orderDocId) {
+      const awbVal = (document.getElementById(`ret_awb_${orderDocId}`)?.value || '').trim();
+      try {
+        await window.updateDoc(window.doc(window.db, "orders", orderDocId), {
+          returnViaDtdc: true,
+          dtdcReturnAwb: awbVal,
+          dtdcReturnTrackUrl: buildDtdcTrackUrl(awbVal),
+          status: 'DTDC_RETURN_PICKUP',
+          updatedAt: window.serverTimestamp()
+        });
+        alert("📦 DTDC ಮುಖಾಂತರ ರಿಟರ್ನ್ ಪಿಕಪ್ ವಿವರ ಸೇವ್ ಆಗಿದೆ!");
+      } catch(e) { alert("ದೋಷ: " + e.message); }
+    }
+
+    async function markDtdcReturnReceived(orderDocId) {
+      try {
+        await window.updateDoc(window.doc(window.db, "orders", orderDocId), {
+          returnViaDtdc: true,
+          dtdcReturnReceived: true,
+          status: 'RETURN_COMPLETED',
+          updatedAt: window.serverTimestamp()
+        });
+        alert("✔ DTDC ಮುಖಾಂತರ ರಿಟರ್ನ್ ಪಡೆಯಲಾಗಿದೆ ಎಂದು ಸೇವ್ ಆಗಿದೆ!");
+      } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
     function recalcReturnRow(orderDocId, rawDiffAmt) {
