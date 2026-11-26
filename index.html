@@ -266,7 +266,6 @@
       "ಬೀದರ್": ["ಬೀದರ್", "ಬಸವಕಲ್ಯಾಣ", "ಭಾಲ್ಕಿ", "ಹುಮನಾಬಾದ್", "ಔರಾದ್", "ಚಿಟಗುಪ್ಪ", "ಕಮಲನಗರ"]
     };
 
-    // Normalize common Kannada spelling variations (e.g., ಜೇವರ್ಗಿ/ಜೋರ್ಗಿ/ಜೇವರಗಿ, ಕಲಬುರಗಿ/ಕಲಬುರ್ಗಿ/ಗುಲ್ಬರ್ಗ, ಶಹಾಪುರ್/ಶಹಾಪುರ)
     function normalizePlaceName(val) {
       return (val || '')
         .toString()
@@ -398,7 +397,8 @@
       return Boolean(
         o.isPacked === true || o.packed === true || o.packingDone === true ||
         o.readyForDelivery === true || o.status === 'STEP_3' ||
-        o.status === 'PACKED' || o.status === 'READY_FOR_DELIVERY'
+        o.status === 'PACKED' || o.status === 'READY_FOR_DELIVERY' ||
+        o.status === 'ASSIGNED' || o.masterApprovedForLocalDelivery === true
       );
     }
 
@@ -445,14 +445,12 @@
       };
     }
 
-    // Real match against logged-in delivery_boys records in Firestore
     function findMatchingDeliveryBoys(districtName, talukName) {
       const dNorm = normalizePlaceName(districtName);
       const tNorm = normalizePlaceName(talukName);
       if (!dNorm || !tNorm) return [];
 
       return allDeliveryBoys.filter(b => {
-        // Must be logged in / active in app (if explicit boolean/status exists)
         if (b.isLoggedIn === false || b.isOnline === false || b.status === 'OFFLINE' || b.loggedIn === false) {
           return false;
         }
@@ -610,10 +608,10 @@
 
         let activeDistrict = selectedDistrictByOrder[o.id] !== undefined
           ? selectedDistrictByOrder[o.id]
-          : (o.originDistrict || (shopInfo.district !== 'ನಮೂದಿಸಿಲ್ಲ' ? shopInfo.district : ''));
+          : (o.originDistrict || (custInfo.district !== 'ನಮೂದಿಸಿಲ್ಲ' ? custInfo.district : (shopInfo.district !== 'ನಮೂದಿಸಿಲ್ಲ' ? shopInfo.district : '')));
         let activeTaluk = selectedTalukByOrder[o.id] !== undefined
           ? selectedTalukByOrder[o.id]
-          : (o.originTaluk || (shopInfo.taluk !== 'ನಮೂದಿಸಿಲ್ಲ' ? shopInfo.taluk : ''));
+          : (o.originTaluk || (custInfo.taluk !== 'ನಮೂದಿಸಿಲ್ಲ' ? custInfo.taluk : (shopInfo.taluk !== 'ನಮೂದಿಸಿಲ್ಲ' ? shopInfo.taluk : '')));
 
         let matchedBoys = (activeDistrict && activeTaluk) ? findMatchingDeliveryBoys(activeDistrict, activeTaluk) : [];
 
@@ -645,6 +643,7 @@
                 ${modeBadge} ${paymentStatusBadge}
                 <span>₹${itemOnlyPrice + orderDelCharge}</span>
                 <span>• ಅಂಗಡಿ: ${shopInfo.shopName} (${shopInfo.district} - ${shopInfo.taluk})</span>
+                ${o.assignedDeliveryBoyName ? `<span>• ಬಾಯ್: <b>${o.assignedDeliveryBoyName}</b></span>` : ''}
               </div>
             </div>
           `;
@@ -715,22 +714,24 @@
             ${inlineNoticeHtml}
           `;
         } else if (deliveryMode === 'LOCAL') {
+          const targetBoy = matchedBoys[0] || allDeliveryBoys.find(b => String(b.id) === String(o.deliveryBoyId || '') || String(b.docId) === String(o.deliveryBoyId || ''));
+          const targetBoyName = targetBoy?.name || o.assignedDeliveryBoyName || 'ಡೆಲಿವರಿ ಬಾಯ್';
+
           let localStatusText = !isPackedByShop
             ? `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ ಒತ್ತಿದ ಮೇಲೆ ಆರ್ಡರ್ ಕಳಿಸಬಹುದು.`
-            : (matchedBoys.length === 0
+            : (matchedBoys.length === 0 && !isMasterApprovedLocal
                 ? `❌ ${activeDistrict || ''} - ${activeTaluk || ''} ತಾಲೂಕಲ್ಲಿ ಡೆಲಿವರಿ ಬಾಯ್ ಇಲ್ಲ — ಕಳಿಸಿಲ್ಲ.`
                 : (!isMasterApprovedLocal
-                    ? `📦 ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ — ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್ (${matchedBoys[0].name}) ಗೆ ಕಳಿಸಿ.`
-                    : `✔ ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್ (${matchedBoys[0].name}) ಗೆ ಕಳಿಸಲಾಗಿದೆ — ಅವರು ತಮ್ಮ ಮೊಬೈಲ್ ಆ್ಯಪ್‌ನಲ್ಲಿ OTP ಹಾಕಿ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತಾರೆ.`));
+                    ? `📦 ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ — ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್ (${targetBoyName}) ಗೆ ಕಳಿಸಿ.`
+                    : `✔ ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್ (${targetBoyName}) ಗೆ ಕಳಿಸಲಾಗಿದೆ — ಅವರು ತಮ್ಮ ಮೊಬೈಲ್ ಆ್ಯಪ್‌ನಲ್ಲಿ OTP ಹಾಕಿ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತಾರೆ.`));
 
-          // Local delivery: NO OTP confirmation button on Master Panel (delivery boy confirms via OTP in their own mobile app)
           shippingActionHtml = `
             <div style="background:#e8f5e9; padding:7px; border-radius:6px; margin-top:7px;">
               <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ (${activeDistrict || '-'} - ${activeTaluk || '-'})</b>
               <div style="font-size:0.74rem; margin-top:3px;">${localStatusText}</div>
               ${geoSectionHtml}
               ${(isPackedByShop && matchedBoys.length > 0 && !isMasterApprovedLocal)
-                ? `<button class="btn btn-success" style="width:100%; padding:6px; margin-top:6px;" onclick="dispatchToLocalTalukBoy('${o.id}', '${activeDistrict}', '${activeTaluk}', '${matchedBoys[0].id}', '${matchedBoys[0].name}')">🚀 ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳಿಸಿ</button>`
+                ? `<button class="btn btn-success" style="width:100%; padding:6px; margin-top:6px;" onclick="dispatchToLocalTalukBoy('${o.id}', '${activeDistrict}', '${activeTaluk}', '${matchedBoys[0].docId || matchedBoys[0].id}')">🚀 ${activeTaluk} ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳಿಸಿ</button>`
                 : ''
               }
               <div style="font-size:0.71rem; color:#1b5e20; margin-top:5px;">
@@ -744,7 +745,6 @@
           let shopUpi = (allShops.find(s => String(s.id) === String(o.shopId))?.upiId) || MASTER_PAYMENT_UPI;
           let dtdcTrackLink = buildDtdcTrackUrl(dtdcAwb);
 
-          // DTDC delivery: Master Panel has OTP input & confirm button
           shippingActionHtml = `
             <div style="background:#fff3e0; border:1px solid #ffb74d; padding:7px; border-radius:6px; margin-top:7px;">
               <b>📦 DTDC ಕೊರಿಯರ್</b> • ಸ್ಥಳ: <b>${activeDistrict || '-'} - ${activeTaluk || '-'}</b><br>
@@ -819,25 +819,43 @@
       selectedTalukByOrder[orderId] = talukName;
       const boys = findMatchingDeliveryBoys(distName, talukName);
       if (boys.length > 0) {
-        setOrderInlineNotice(orderId, 'ok', `✅ ${distName} - ${talukName} ತಾಲೂಕಿನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿರುವ ಡೆಲಿವರಿ ಬಾಯ್ ಇದ್ದಾರೆ: ${boys.map(b => b.name).join(', ')}`);
+        setOrderInlineNotice(orderId, 'ok', `✅ ${distName} - ${talukName} ತಾಲೂಕಿನಲ್ಲಿ ಲಾಗಿನ್ ಆಗಿರುವ ಡೆಲಿವರಿ ಬಾಯ್ ಇದ್ದಾರೆ: ${boys.map(b => `${b.name} (${b.phone || ''})`).join(', ')}`);
       } else {
         setOrderInlineNotice(orderId, 'err', `❌ ${distName} - ${talukName} ತಾಲೂಕಲ್ಲಿ ಡೆಲಿವರಿ ಬಾಯ್ ಲಭ್ಯ ಇಲ್ಲ!`);
       }
     }
 
-    async function dispatchToLocalTalukBoy(orderId, distName, talukName, boyId, boyName) {
+    // Write all possible delivery boy ID/phone/district/taluk/status fields so any delivery boy app query receives the order
+    async function dispatchToLocalTalukBoy(orderId, distName, talukName, boyKey) {
+      const boy = allDeliveryBoys.find(b => String(b.docId) === String(boyKey) || String(b.id) === String(boyKey)) || {};
+      const primaryId = String(boy.id || boy.docId || boyKey || '');
+      const docIdVal = String(boy.docId || boyKey || '');
+      const phoneVal = String(boy.phone || '');
+      const boyNameVal = String(boy.name || 'ಡೆಲಿವರಿ ಬಾಯ್');
+
       try {
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           deliveryMode: 'LOCAL',
+          shippingMode: 'LOCAL',
           originDistrict: distName,
           originTaluk: talukName,
-          deliveryBoyId: String(boyId),
-          assignedDeliveryBoyName: boyName,
+          assignedDistrict: distName,
+          assignedTaluk: talukName,
+          deliveryBoyId: primaryId,
+          deliveryBoyDocId: docIdVal,
+          assignedDeliveryBoyId: primaryId,
+          deliveryBoyPhone: phoneVal,
+          assignedDeliveryBoyPhone: phoneVal,
+          assignedDeliveryBoyName: boyNameVal,
+          deliveryBoyName: boyNameVal,
           masterApprovedForLocalDelivery: true,
+          readyForDeliveryBoy: true,
+          deliveryAssigned: true,
+          status: 'ASSIGNED',
           updatedAt: window.serverTimestamp()
         });
         openGeoPickerOrderIds[orderId] = false;
-        setOrderInlineNotice(orderId, 'ok', `🚀 ${distName} - ${talukName} ಡೆಲಿವರಿ ಬಾಯ್ (${boyName}) ಗೆ ಕಳಿಸಲಾಗಿದೆ. ಅವರು ತಮ್ಮ ಆ್ಯಪ್‌ನಲ್ಲಿ OTP ಹಾಕಿ ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತಾರೆ.`);
+        setOrderInlineNotice(orderId, 'ok', `🚀 ${distName} - ${talukName} ಡೆಲಿವರಿ ಬಾಯ್ (${boyNameVal} | ${phoneVal}) ಗೆ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ.`);
       } catch(e) {
         setOrderInlineNotice(orderId, 'err', `ದೋಷ: ${e.message}`);
       }
@@ -878,7 +896,7 @@
           updatePayload.hideOtpFromCustomer = false;
           updatePayload.customerShippingText = 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಮೂಲಕ ಡೆಲಿವರಿ';
           updatePayload.masterApprovedForLocalDelivery = false;
-          updatePayload.targetTalukBoyId = matchedBoys[0] ? String(matchedBoys[0].id) : '';
+          updatePayload.targetTalukBoyId = matchedBoys[0] ? String(matchedBoys[0].id || matchedBoys[0].docId) : '';
           updatePayload.targetTalukBoyName = matchedBoys[0] ? matchedBoys[0].name : '';
         }
         await window.updateDoc(window.doc(window.db, "orders", orderId), updatePayload);
@@ -1103,7 +1121,10 @@
         let perDeliveryCharge = dbBoy.deliveryChargePerOrder !== undefined && dbBoy.deliveryChargePerOrder !== null
           ? Number(dbBoy.deliveryChargePerOrder) : 100;
 
-        let dbOrders = allOrders.filter(o => o.deliveryBoyId === String(dbBoy.id) && (isOrderDeliveredByOtp(o) || o.status === 'RETURN_COMPLETED'));
+        let dbOrders = allOrders.filter(o =>
+          (o.deliveryBoyId === String(dbBoy.id) || o.deliveryBoyId === String(dbBoy.docId) || o.deliveryBoyPhone === String(dbBoy.phone)) &&
+          (isOrderDeliveredByOtp(o) || o.status === 'RETURN_COMPLETED')
+        );
         let totalEarnings = dbOrders.length * perDeliveryCharge;
         let isDelPaid = dbBoy.paymentStatus === 'SUCCESS' || dbBoy.isPaid === true;
         let boyPhotos = getDeliveryBoyPhotos(dbBoy);
@@ -1121,7 +1142,7 @@
           <div class="card-box" style="border-left: 4px solid var(--primary);">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span class="${isDelPaid ? 'status-pill-paid' : 'status-pill-pending'}">${isDelPaid ? '✔ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್' : '⏳ ಪೆಂಡಿಂಗ್'}</span>
-              <span style="font-size:0.72rem; font-weight:700;">ID: <b>${dbBoy.id}</b></span>
+              <span style="font-size:0.72rem; font-weight:700;">ID: <b>${dbBoy.id || dbBoy.docId}</b></span>
             </div>
             <div style="margin-top:4px;">
               <b>${dbBoy.name}</b> (ತಂದೆ: ${dbBoy.fatherName || ''}) • ${dbBoy.phone}<br>
@@ -1189,7 +1210,7 @@
       renderCustomers(allCustomers);
     }
 
-    // --- TAB 6: RETURNS (LOCAL vs DTDC & WHO CONFIRMS RETURN) ---
+    // --- TAB 6: RETURNS ---
     function renderReturnsTab(orders) {
       const container = document.getElementById('returnsListContainer');
       let returnOrders = orders.filter(o =>
@@ -1204,7 +1225,10 @@
 
       container.innerHTML = returnOrders.map(o => {
         const isDtdcReturn = (o.deliveryMode === 'DTDC' || o.returnViaDtdc === true);
-        const assignedBoy = allDeliveryBoys.find(b => String(b.id) === String(o.deliveryBoyId || o.returnDeliveryBoyId || ''));
+        const assignedBoy = allDeliveryBoys.find(b =>
+          String(b.id) === String(o.deliveryBoyId || o.returnDeliveryBoyId || '') ||
+          String(b.docId) === String(o.deliveryBoyId || '')
+        );
         const boyLabel = o.assignedDeliveryBoyName || assignedBoy?.name || (o.deliveryBoyId ? `ID: ${o.deliveryBoyId}` : 'ಡೆಲಿವರಿ ಬಾಯ್');
 
         let channelBadge = isDtdcReturn
