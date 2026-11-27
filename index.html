@@ -191,12 +191,22 @@
       <button class="m-btn" onclick="switchTab('returnsTab', this)">ರಿಟರ್ನ್ಸ್</button>
     </div>
 
-    <input type="text" id="masterSearch" class="search-input" placeholder="🔍 ಹೆಸರು, ಐಡಿ ಅಥವಾ ಆರ್ಡರ್ ನಂಬರ್ ಬಳಸಿ ಹುಡುಕಿ..." oninput="filterMasterData()">
+    <input type="text" id="masterSearch" class="search-input" placeholder="🔍 ಹೆಸರು, ಐಡಿ, ತಾಲೂಕು ಅಥವಾ ಆರ್ಡರ್ ನಂಬರ್ ಬಳಸಿ ಹುಡುಕಿ..." oninput="filterMasterData()">
 
     <!-- TAB 0: LIVE DUAL ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS -->
     <div id="ordersTab">
       <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (Local vs DTDC)</h3>
       <div id="masterDeliveryChargeSummary" style="background:#e8f5e9; border:1px solid #81c784; border-radius:8px; padding:8px; margin-bottom:10px; font-size:0.8rem;"></div>
+
+      <!-- ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಹೋಗುವ ಆರ್ಡರ್‌ಗಳ ನೇರ ಲೈವ್ ಕ್ಯೂ -->
+      <div class="card-box" style="background:#e3f2fd; border-color:#90caf9; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿದ ಆರ್ಡರ್‌ಗಳು (ತಾಲೂಕುವಾರು):</b>
+          <input type="text" id="localBoyQueueFilter" placeholder="ತಾಲೂಕು / ಜಿಲ್ಲೆ ಫಿಲ್ಟರ್ (ಉದಾ: ಶಹಾಪುರ)" oninput="renderLocalDeliveryBoyQueue()" style="padding:4px 8px; border:1px solid #64b5f6; border-radius:4px; font-size:0.75rem; width:190px;">
+        </div>
+        <div id="localDeliveryBoyQueueContainer" style="font-size:0.76rem;"></div>
+      </div>
+
       <div id="ordersListContainer"></div>
     </div>
 
@@ -396,6 +406,38 @@
       );
     }
 
+    function normalizeRegionText(val) {
+      return String(val || '')
+        .toLowerCase()
+        .replace(/\(.*?\)/g, '')
+        .replace(/taluk|taluka|district|dist|ತಾಲೂಕು|ಜಿಲ್ಲೆ/gi, '')
+        .trim();
+    }
+
+    function getShopLocationInfo(order) {
+      const shop = allShops.find(s => String(s.id) === String(order.shopId) || String(s.docId) === String(order.shopId));
+      const taluk = (order.shopTaluk || order.assignedTaluk || (shop && shop.taluk) || (order.customer && order.customer.taluk) || '').trim();
+      const district = (order.shopDistrict || order.assignedDistrict || (shop && shop.district) || (order.customer && order.customer.district) || '').trim();
+      const shopName = order.shopName || (shop && shop.shopName) || 'Store';
+      return { shop, shopName, taluk, district };
+    }
+
+    function findLocalDeliveryBoysForLocation(taluk, district) {
+      const normTaluk = normalizeRegionText(taluk);
+      const normDistrict = normalizeRegionText(district);
+      if (!allDeliveryBoys || allDeliveryBoys.length === 0) return [];
+
+      const matched = allDeliveryBoys.filter(boy => {
+        const bTaluk = normalizeRegionText(boy.taluk || boy.assignedTaluk || boy.area || '');
+        const bDist = normalizeRegionText(boy.district || boy.assignedDistrict || '');
+        const talukMatch = normTaluk && bTaluk && (bTaluk.includes(normTaluk) || normTaluk.includes(bTaluk));
+        const distMatch = normDistrict && bDist && (bDist.includes(normDistrict) || normDistrict.includes(bDist));
+        return talukMatch || distMatch;
+      });
+
+      return matched.length > 0 ? matched : allDeliveryBoys;
+    }
+
     function loadMasterData() {
       window.onSnapshot(window.collection(window.db, "master_banners"), (snap) => {
         allBanners = [];
@@ -419,13 +461,13 @@
       window.onSnapshot(window.collection(window.db, "shop_owners"), (snap) => {
         allShops = [];
         snap.forEach(d => allShops.push({ docId: d.id, ...d.data() }));
-        renderShops(allShops);
+        processDataViews();
       });
 
       window.onSnapshot(window.collection(window.db, "delivery_boys"), (snap) => {
         allDeliveryBoys = [];
         snap.forEach(d => allDeliveryBoys.push({ docId: d.id, ...d.data() }));
-        renderDeliveryBoys(allDeliveryBoys);
+        processDataViews();
       });
 
       processCustomers();
@@ -433,10 +475,54 @@
 
     function processDataViews() {
       renderOrders(allOrders);
+      renderLocalDeliveryBoyQueue(allOrders);
       renderShops(allShops);
       renderDeliveryBoys(allDeliveryBoys);
       renderReturnsTab(allOrders);
       processCustomers();
+    }
+
+    // ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳುಹಿಸಲಾದ ಆರ್ಡರ್‌ಗಳ ಲೈವ್ ಕ್ಯೂ
+    function renderLocalDeliveryBoyQueue(sourceOrders = allOrders) {
+      const container = document.getElementById('localDeliveryBoyQueueContainer');
+      if (!container) return;
+
+      const filterVal = normalizeRegionText(document.getElementById('localBoyQueueFilter')?.value || '');
+
+      const localOrders = (sourceOrders || []).filter(o => {
+        if (o.status === 'CANCELLED') return false;
+        const sentToLocal = o.deliveryMode === 'LOCAL' || o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || Boolean(o.deliveryBoyId);
+        if (!sentToLocal) return false;
+        if (!filterVal) return true;
+        const loc = getShopLocationInfo(o);
+        const boyName = String(o.assignedDeliveryBoyName || o.deliveryBoyName || '').toLowerCase();
+        return normalizeRegionText(loc.taluk).includes(filterVal) ||
+               normalizeRegionText(loc.district).includes(filterVal) ||
+               boyName.includes(filterVal) ||
+               String(o.orderId || o.id || '').toLowerCase().includes(filterVal);
+      });
+
+      if (localOrders.length === 0) {
+        container.innerHTML = `<div style="color:#555; padding:4px;">ಯಾವುದೇ ಆರ್ಡರ್ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ. ಆರ್ಡರ್‌ನಲ್ಲಿ <b>"🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್"</b> ಆಯ್ಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ.</div>`;
+        return;
+      }
+
+      container.innerHTML = localOrders.map(o => {
+        const loc = getShopLocationInfo(o);
+        const targetBoys = o.assignedDeliveryBoyName
+          ? `${o.assignedDeliveryBoyName} (ID: ${o.deliveryBoyId || 'N/A'})`
+          : (Array.isArray(o.targetDeliveryBoyIds) && o.targetDeliveryBoyIds.length > 0
+              ? `${o.targetDeliveryBoyIds.length} ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ`
+              : `ಆಯಾ ತಾಲೂಕಿನ (${loc.taluk || 'ಸ್ಥಳೀಯ'}) ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ`);
+
+        return `
+          <div style="background:#fff; border:1px solid #bbdefb; border-radius:6px; padding:6px 8px; margin-bottom:5px;">
+            <b>📦 ಆರ್ಡರ್: ${o.orderId || o.id}</b> — ${o.productName}<br>
+            <b>📍 ಅಂಗಡಿ ಸ್ಥಳ:</b> ತಾಲೂಕು: <b>${loc.taluk || 'ನಮೂದಿಸಿಲ್ಲ'}</b> | ಜಿಲ್ಲೆ: <b>${loc.district || 'ನಮೂದಿಸಿಲ್ಲ'}</b> (${loc.shopName})<br>
+            <b>🛵 ಡೆಲಿವರಿ ಬಾಯ್ (ಕಾಣಿಸುತ್ತಿರುವ ಆರ್ಡರ್):</b> <span style="color:#0d47a1; font-weight:800;">${targetBoys}</span> | ಸ್ಥಿತಿ: <b>${o.localDeliveryStatus || 'SENT_TO_LOCAL_BOY'}</b>
+          </div>
+        `;
+      }).join('');
     }
 
     // --- TAB 0: LIVE ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS ---
@@ -493,6 +579,9 @@
         let isDtdcCompleted = Boolean(o.dtdcCompleted === true || o.status === 'DTDC_COMPLETED' || o.status === 'DELIVERED' || o.status === 'STEP_4');
         let isFinalSuccess = Boolean(o.deliverySuccess === true || o.status === 'DELIVERED' || o.status === 'STEP_4');
 
+        const locInfo = getShopLocationInfo(o);
+        const matchingBoys = findLocalDeliveryBoysForLocation(locInfo.taluk, locInfo.district);
+
         let cleanUtr = upiTxn.trim().toLowerCase();
         let isDuplicateUtr = (cleanUtr && cleanUtr !== 'ನಮೂದಿಸಿಲ್ಲ' && utrCounts[cleanUtr] > 1);
         let isDuplicateProof = (proofPhoto && proofCounts[proofPhoto] > 1);
@@ -523,9 +612,13 @@
           </div>
         ` : '';
 
+        const boyOptionsHtml = matchingBoys.length > 0
+          ? matchingBoys.map(b => `<option value="${b.id || b.docId}" ${String(o.deliveryBoyId) === String(b.id || b.docId) ? 'selected' : ''}>${b.name} (${b.taluk || b.area || 'ತಾಲೂಕು'}) - ID:${b.id || b.docId}</option>`).join('')
+          : `<option value="ALL_TALUK">ಆಯಾ ತಾಲೂಕಿನ ಎಲ್ಲಾ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ</option>`;
+
         let shippingActionHtml = `
           <div style="background:#f0f4f8; padding:8px; border-radius:6px; margin-top:8px; font-size:0.8rem;">
-            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ:</b>
+            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ (ಅಂಗಡಿ ಸ್ಥಳ — ತಾಲೂಕು: ${locInfo.taluk || 'ನಮೂದಿಸಿಲ್ಲ'} | ಜಿಲ್ಲೆ: ${locInfo.district || 'ನಮೂದಿಸಿಲ್ಲ'}):</b>
             <div style="display:flex; gap:6px; margin-top:6px;">
               <button class="btn btn-primary" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'LOCAL', '${dtdcOtp}')">🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್</button>
               <button class="btn btn-warning" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'DTDC', '${dtdcOtp}')">📦 DTDC ಕೊರಿಯರ್ ಪಿಕಪ್</button>
@@ -535,13 +628,31 @@
 
         if (deliveryMode === 'LOCAL') {
           let localStepText = isPackedByShop
-            ? `✔ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡಿದ್ದಾರೆ — ನಿಮ್ಮ ಹತ್ತಿರದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-            : `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಕನ್ಫರ್ಮ್ ಮಾಡಿ <b>"ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ"</b> ಬಟನ್ ಒತ್ತಿದ ತಕ್ಷಣ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಹೋಗುತ್ತದೆ (ಈಗ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಹೋಗಿಲ್ಲ).`;
+            ? `✔ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡಿದ್ದಾರೆ — ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
+            : `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡುವ ಮುನ್ನವೇ ಅಥವಾ ನಂತರ <b>"🚀 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿ"</b> ಬಟನ್ ಒತ್ತಿ ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ತಕ್ಷಣ ಕಳುಹಿಸಬಹುದು.`;
+
+          let sentStatusBanner = (o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || o.deliveryBoyId)
+            ? `<div style="background:#ffffff; border:1px solid #66bb6a; color:#1b5e20; padding:5px 7px; border-radius:4px; margin-top:5px; font-weight:700;">
+                 ✅ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ (${o.assignedDeliveryBoyName || 'ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳು'}) — ತಾಲೂಕು: <b>${o.assignedTaluk || locInfo.taluk || 'N/A'}</b>
+               </div>`
+            : `<div style="background:#fff8e1; border:1px solid #ffe082; color:#8d6e63; padding:5px 7px; border-radius:4px; margin-top:5px; font-weight:700;">
+                 ⚠️ ಇನ್ನೂ ನೇರವಾಗಿ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ — ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಕಳುಹಿಸಿ.
+               </div>`;
 
           shippingActionHtml = `
-            <div style="background:#e8f5e9; padding:7px; border-radius:6px; margin-top:8px; font-size:0.78rem; color:#1b5e20;">
-              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್:</b><br>
+            <div style="background:#e8f5e9; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem; color:#1b5e20; border:1px solid #a5d6a7;">
+              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ (ಜಿಲ್ಲೆ: ${locInfo.district || 'N/A'} | ತಾಲೂಕು: ${locInfo.taluk || 'N/A'}):</b><br>
               ${localStepText}
+              ${sentStatusBanner}
+
+              <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
+                <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; font-size:0.76rem; background:#fff;">
+                  <option value="ALL_TALUK">📍 ಈ ತಾಲೂಕಿನ (${locInfo.taluk || 'ಸ್ಥಳೀಯ'}) ಎಲ್ಲಾ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳಿಸಿ</option>
+                  ${boyOptionsHtml}
+                </select>
+                <button class="btn btn-success" style="width:100%; padding:7px; font-size:0.78rem;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿ</button>
+              </div>
+
               <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
             </div>
           `;
@@ -604,7 +715,7 @@
             </div>
             <b>ಆರ್ಡರ್ ID: ${o.orderId || o.id}</b><br>
             <b>ವಸ್ತು:</b> ${o.productName} - ಅಂಗಡಿ ಮೊತ್ತ: ₹${itemOnlyPrice} | <b>ಡೆಲಿವರಿ ಚಾರ್ಜ್ (ಸೇವ್): ₹${orderDelCharge}</b> (ಒಟ್ಟು: ₹${o.totalPrice || (itemOnlyPrice + orderDelCharge)})<br>
-            <b>ಅಂಗಡಿ:</b> ${o.shopName || 'Store'} | <b>ಗ್ರಾಹಕರು:</b> ${o.customer?.name} (${o.customer?.phone})<br>
+            <b>ಅಂಗಡಿ:</b> ${locInfo.shopName} (${locInfo.taluk || 'N/A'}, ${locInfo.district || 'N/A'}) | <b>ಗ್ರಾಹಕರು:</b> ${o.customer?.name} (${o.customer?.phone})<br>
             <b>ವಿಳಾಸ:</b> ${o.customer?.village || 'N/A'}<br>
             <b>ಪಾವತಿ ವಿಧಾನ:</b> ${o.paymentMode || 'UPI'} | <b>UTR ID:</b> ${upiTxn || 'ನಮೂದಿಸಿಲ್ಲ'}<br>
             <b>ಆರ್ಡರ್ ಸ್ಥಿತಿ:</b> ${status}
@@ -618,9 +729,17 @@
     }
 
     async function setOrderDeliveryMode(orderId, mode, dtdcOtpVal) {
+      const orderObj = allOrders.find(item => item.id === orderId) || {};
+      const locInfo = getShopLocationInfo(orderObj);
+      const matchingBoys = findLocalDeliveryBoysForLocation(locInfo.taluk, locInfo.district);
+
       try {
         const updatePayload = {
           deliveryMode: mode,
+          shopTaluk: locInfo.taluk,
+          shopDistrict: locInfo.district,
+          assignedTaluk: locInfo.taluk,
+          assignedDistrict: locInfo.district,
           updatedAt: window.serverTimestamp()
         };
         if (mode === 'DTDC') {
@@ -629,13 +748,71 @@
           updatePayload.customerShippingText = 'DTDC ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ';
           updatePayload.qrPhoto = MASTER_PAYMENT_QR;
           updatePayload.upiId = MASTER_PAYMENT_UPI;
+          updatePayload.sentToLocalDeliveryBoy = false;
+          updatePayload.assignedToLocalDelivery = false;
         } else if (mode === 'LOCAL') {
           updatePayload.hideOtpFromCustomer = false;
           updatePayload.customerShippingText = 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಮೂಲಕ ಡೆಲಿವರಿ';
+          updatePayload.sentToLocalDeliveryBoy = true;
+          updatePayload.assignedToLocalDelivery = true;
+          updatePayload.localDeliveryStatus = 'ASSIGNED_TO_LOCAL_BOY';
+          updatePayload.targetDeliveryBoyIds = matchingBoys.map(b => String(b.id || b.docId));
+          if (!orderObj.assignedDeliveryBoyName) {
+            updatePayload.assignedDeliveryBoyName = `${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್`;
+          }
+        } else {
+          updatePayload.sentToLocalDeliveryBoy = false;
+          updatePayload.assignedToLocalDelivery = false;
         }
         await window.updateDoc(window.doc(window.db, "orders", orderId), updatePayload);
-        alert(mode === 'DTDC' ? "📦 DTDC ಪಿಕಪ್ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ; ಇಲ್ಲಿ ಮಾಸ್ಟರ್ OTP ಕಾಣಿಸುತ್ತದೆ." : (mode === 'LOCAL' ? "🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ." : "ಮೋಡ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ."));
+        alert(mode === 'DTDC'
+          ? "📦 DTDC ಪಿಕಪ್ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ; ಇಲ್ಲಿ ಮಾಸ್ಟರ್ OTP ಕಾಣಿಸುತ್ತದೆ."
+          : (mode === 'LOCAL'
+              ? `🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ (${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಆರ್ಡರ್ ಸಿದ್ಧವಾಗಿದೆ).`
+              : "ಮೋಡ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ."));
       } catch(e) { alert("Error: " + e.message); }
+    }
+
+    // ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಿಂದ ತಾಲೂಕು/ಜಿಲ್ಲೆಯ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ನೇರವಾಗಿ ಆರ್ಡರ್ ಕಳಿಸುವ ಫಂಕ್ಷನ್
+    async function dispatchOrderToLocalDeliveryBoy(orderId) {
+      const orderObj = allOrders.find(item => item.id === orderId) || {};
+      const locInfo = getShopLocationInfo(orderObj);
+      const matchingBoys = findLocalDeliveryBoysForLocation(locInfo.taluk, locInfo.district);
+      const selectEl = document.getElementById(`local_boy_select_${orderId}`);
+      const chosenVal = selectEl ? selectEl.value : 'ALL_TALUK';
+
+      let chosenBoy = null;
+      let targetBoyIds = matchingBoys.map(b => String(b.id || b.docId));
+      let boyLabel = `${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳು`;
+
+      if (chosenVal && chosenVal !== 'ALL_TALUK') {
+        chosenBoy = allDeliveryBoys.find(b => String(b.id || b.docId) === String(chosenVal));
+        if (chosenBoy) {
+          targetBoyIds = [String(chosenBoy.id || chosenBoy.docId)];
+          boyLabel = `${chosenBoy.name} (${chosenBoy.taluk || locInfo.taluk || 'ತಾಲೂಕು'})`;
+        }
+      }
+
+      try {
+        await window.updateDoc(window.doc(window.db, "orders", orderId), {
+          deliveryMode: 'LOCAL',
+          sentToLocalDeliveryBoy: true,
+          assignedToLocalDelivery: true,
+          localDeliveryStatus: 'SENT_TO_LOCAL_BOY',
+          shopTaluk: locInfo.taluk,
+          shopDistrict: locInfo.district,
+          assignedTaluk: locInfo.taluk,
+          assignedDistrict: locInfo.district,
+          deliveryBoyId: chosenBoy ? String(chosenBoy.id || chosenBoy.docId) : (matchingBoys[0] ? String(matchingBoys[0].id || matchingBoys[0].docId) : ''),
+          assignedDeliveryBoyName: boyLabel,
+          targetDeliveryBoyIds: targetBoyIds,
+          dispatchedToLocalAt: Date.now(),
+          updatedAt: window.serverTimestamp()
+        });
+        alert(`✅ ಆರ್ಡರ್ (${orderObj.orderId || orderId}) ಯಶಸ್ವಿಯಾಗಿ ${boyLabel} ಅವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!`);
+      } catch(e) {
+        alert("ದೋಷ: " + e.message);
+      }
     }
 
     async function markDtdcAutoConfirmed(orderId) {
@@ -982,7 +1159,7 @@
               <div>
                 <b>${dbBoy.name} (ತಂದೆ: ${dbBoy.fatherName || ''})</b><br>
                 ಫೋನ್: ${dbBoy.phone} | UPI: <b>${dbBoy.upiId || 'ನಮೂದಿಸಿಲ್ಲ'}</b><br>
-                ಊರು: ${dbBoy.village || ''}, ${dbBoy.taluk || ''}
+                ಊರು: ${dbBoy.village || ''}, ತಾಲೂಕು: <b>${dbBoy.taluk || ''}</b>, ಜಿಲ್ಲೆ: <b>${dbBoy.district || ''}</b>
               </div>
             </div>
 
@@ -1243,9 +1420,18 @@
 
     function filterMasterData() {
       const q = document.getElementById('masterSearch').value.toLowerCase();
-      renderOrders(allOrders.filter(o => (o.orderId && o.orderId.toLowerCase().includes(q)) || (o.productName && o.productName.toLowerCase().includes(q)) || (o.customer && o.customer.phone.includes(q))));
-      renderShops(allShops.filter(s => s.name.toLowerCase().includes(q) || s.id.includes(q) || s.shopName.toLowerCase().includes(q)));
-      renderDeliveryBoys(allDeliveryBoys.filter(db => db.name.toLowerCase().includes(q) || db.id.includes(q)));
+      const filteredOrders = allOrders.filter(o => {
+        const loc = getShopLocationInfo(o);
+        return (o.orderId && o.orderId.toLowerCase().includes(q)) ||
+               (o.productName && o.productName.toLowerCase().includes(q)) ||
+               (o.customer && o.customer.phone && o.customer.phone.includes(q)) ||
+               (loc.taluk && loc.taluk.toLowerCase().includes(q)) ||
+               (loc.district && loc.district.toLowerCase().includes(q));
+      });
+      renderOrders(filteredOrders);
+      renderLocalDeliveryBoyQueue(filteredOrders);
+      renderShops(allShops.filter(s => s.name.toLowerCase().includes(q) || s.id.includes(q) || s.shopName.toLowerCase().includes(q) || (s.taluk && s.taluk.toLowerCase().includes(q))));
+      renderDeliveryBoys(allDeliveryBoys.filter(db => db.name.toLowerCase().includes(q) || db.id.includes(q) || (db.taluk && db.taluk.toLowerCase().includes(q))));
       renderCustomers(allCustomers.filter(c => (c.name && c.name.toLowerCase().includes(q)) || c.phone.includes(q)));
     }
   </script>
