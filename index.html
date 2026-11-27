@@ -111,6 +111,11 @@
     .mode-badge-local { display: inline-block; background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .mode-badge-dtdc { display: inline-block; background: #fce4ec; color: #880e4f; border: 1px solid #f48fb1; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
 
+    .dboy-docs-grid { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+    .dboy-mini-doc { width: 64px; text-align: center; background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 3px; }
+    .dboy-mini-doc img { width: 100%; height: 48px; object-fit: cover; border-radius: 4px; cursor: pointer; display: block; }
+    .dboy-mini-doc span { font-size: 0.62rem; font-weight: 700; color: #37474f; display: block; margin-top: 2px; }
+
     .banner-preview-box {
       width: 100%;
       min-height: 150px;
@@ -151,16 +156,16 @@
     </div>
   </div>
 
-  <!-- Image & Zoom Viewer Modal (Full Screen View) -->
+  <!-- Image & Zoom Viewer Modal (Full Screen View + Download) -->
   <div id="imageModal" class="modal" onclick="closeImageModal()">
     <div class="modal-content" onclick="event.stopPropagation()">
       <h3 id="modalTitle">ಫೋಟೋ / ಕ್ಯೂಆರ್ ವೀಕ್ಷಣೆ (Full View)</h3>
       <div id="modalBodyContent" style="overflow:auto; max-height:70vh; background:#fafafa; border-radius:6px; margin:10px 0; padding:6px;">
         <img id="modalImgSrc" src="" style="width:100%; height:auto; max-height:65vh; object-fit:contain; background:#fff; border-radius:6px; cursor:zoom-in; transition:transform 0.25s ease;" onclick="toggleZoom(this)">
       </div>
-      <div style="font-size:0.75rem; color:#666; margin-bottom:6px;">ಫೋಟೋ ಪೂರ್ಣವಾಗಿ ಕಾಣುತ್ತದೆ — ಜೂಮ್ ಮಾಡಲು ಫೋಟೋ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ</div>
+      <div style="font-size:0.75rem; color:#666; margin-bottom:6px;">ಫೋಟೋ ದೊಡ್ಡದಾಗಿ ಕಾಣುತ್ತದೆ — ಜೂಮ್ ಮಾಡಲು ಫೋಟೋ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ</div>
       <div style="display:flex; gap:10px; margin-top:6px;">
-        <a id="downloadLink" href="" download="document.jpg" class="btn btn-success" style="flex:1; text-decoration:none; text-align:center; padding:8px;">ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ</a>
+        <a id="downloadLink" href="" download="document.jpg" class="btn btn-success" style="flex:1; text-decoration:none; text-align:center; padding:8px;">⬇ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ</a>
         <button class="btn btn-danger" style="flex:1;" onclick="closeImageModal()">ಮುಚ್ಚಿ</button>
       </div>
     </div>
@@ -195,14 +200,14 @@
 
     <!-- TAB 0: LIVE DUAL ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS -->
     <div id="ordersTab">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (Local vs DTDC)</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ)</h3>
       <div id="masterDeliveryChargeSummary" style="background:#e8f5e9; border:1px solid #81c784; border-radius:8px; padding:8px; margin-bottom:10px; font-size:0.8rem;"></div>
 
       <!-- ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಹೋಗುವ ಆರ್ಡರ್‌ಗಳ ನೇರ ಲೈವ್ ಕ್ಯೂ -->
       <div class="card-box" style="background:#e3f2fd; border-color:#90caf9; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
           <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿದ ಆರ್ಡರ್‌ಗಳು (ತಾಲೂಕುವಾರು):</b>
-          <input type="text" id="localBoyQueueFilter" placeholder="ತಾಲೂಕು / ಜಿಲ್ಲೆ ಫಿಲ್ಟರ್ (ಉದಾ: ಶಹಾಪುರ)" oninput="renderLocalDeliveryBoyQueue()" style="padding:4px 8px; border:1px solid #64b5f6; border-radius:4px; font-size:0.75rem; width:190px;">
+          <input type="text" id="localBoyQueueFilter" placeholder="ತಾಲೂಕು / ಜಿಲ್ಲೆ ಫಿಲ್ಟರ್" oninput="renderLocalDeliveryBoyQueue()" style="padding:4px 8px; border:1px solid #64b5f6; border-radius:4px; font-size:0.75rem; width:170px;">
         </div>
         <div id="localDeliveryBoyQueueContainer" style="font-size:0.76rem;"></div>
       </div>
@@ -249,7 +254,7 @@
 
     <!-- TAB 6: RETURNS & URGENT ORDERS -->
     <div id="returnsTab" style="display:none;">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ ಆರ್ಡರ್ಸ್, ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಚಾರ್ಜ್ & UPI ರೀಫಂಡ್</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ / ಎಕ್ಸ್ಚೇಂಜ್ ಆರ್ಡರ್ಸ್, QR, UPI & ರೀಫಂಡ್</h3>
       <div id="returnsListContainer"></div>
     </div>
   </div>
@@ -259,11 +264,10 @@
     let allDeliveryBoys = [];
     let allCustomers = [];
     let allOrders = [];
-    let allProducts = [];
     let allBanners = [];
     let allWithdrawals = [];
     let deferredPrompt = null;
-    let defaultReturnDeliveryCharge = 50; // ರಿಟರ್ನ್ ಆದಾಗ ಕಡಿತವಾಗುವ ಡೆಲಿವರಿ ಚಾರ್ಜ್ (ರೂ. 50)
+    let defaultReturnDeliveryCharge = 50;
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
 
@@ -277,11 +281,7 @@
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       const installBtn = document.getElementById('topInstallBtn');
       if (installBtn) {
-        if (isStandalone) {
-          installBtn.style.display = 'none';
-        } else {
-          installBtn.style.display = 'inline-flex';
-        }
+        installBtn.style.display = isStandalone ? 'none' : 'inline-flex';
       }
     }
 
@@ -312,7 +312,7 @@
       window.addEventListener('popstate', () => { window.history.pushState({ page: 'master' }, '', ''); });
       loadInstappStatus();
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(err => console.log("SW fail", err));
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
     });
 
@@ -375,6 +375,7 @@
       return 0;
     }
 
+    // ಅಂಗಡಿ ಮಾಲೀಕರು ಹಾಕಿದ ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ (ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ)
     function getOrderItemOnlyPrice(order) {
       if (order.basePrice !== undefined && order.basePrice !== null && Number(order.basePrice) > 0) {
         return Number(order.basePrice);
@@ -384,26 +385,18 @@
       }
       const total = Number(order.totalPrice || 0);
       const delCharge = getOrderDeliveryCharge(order);
-      return Math.max(0, total - delCharge);
+      if (delCharge > 0 && total > delCharge) {
+        return total - delCharge;
+      }
+      return total;
     }
 
     function getOrderTimeMs(o) {
       if (typeof o.timestamp === 'number') return o.timestamp;
       if (o.timestamp && typeof o.timestamp.toMillis === 'function') return o.timestamp.toMillis();
+      if (typeof o.dispatchedToLocalAt === 'number') return o.dispatchedToLocalAt;
       if (o.updatedAt && typeof o.updatedAt.toMillis === 'function') return o.updatedAt.toMillis();
       return 0;
-    }
-
-    function isShopPackedOrder(o) {
-      return Boolean(
-        o.isPacked === true ||
-        o.packed === true ||
-        o.packingDone === true ||
-        o.readyForDelivery === true ||
-        o.status === 'STEP_3' ||
-        o.status === 'PACKED' ||
-        o.status === 'READY_FOR_DELIVERY'
-      );
     }
 
     function normalizeRegionText(val) {
@@ -482,50 +475,58 @@
       processCustomers();
     }
 
-    // ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳುಹಿಸಲಾದ ಆರ್ಡರ್‌ಗಳ ಲೈವ್ ಕ್ಯೂ
+    // ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳುಹಿಸಲಾದ ಆರ್ಡರ್‌ಗಳ ಲೈವ್ ಕ್ಯೂ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ)
     function renderLocalDeliveryBoyQueue(sourceOrders = allOrders) {
       const container = document.getElementById('localDeliveryBoyQueueContainer');
       if (!container) return;
 
       const filterVal = normalizeRegionText(document.getElementById('localBoyQueueFilter')?.value || '');
 
-      const localOrders = (sourceOrders || []).filter(o => {
-        if (o.status === 'CANCELLED') return false;
-        const sentToLocal = o.deliveryMode === 'LOCAL' || o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || Boolean(o.deliveryBoyId);
-        if (!sentToLocal) return false;
-        if (!filterVal) return true;
-        const loc = getShopLocationInfo(o);
-        const boyName = String(o.assignedDeliveryBoyName || o.deliveryBoyName || '').toLowerCase();
-        return normalizeRegionText(loc.taluk).includes(filterVal) ||
-               normalizeRegionText(loc.district).includes(filterVal) ||
-               boyName.includes(filterVal) ||
-               String(o.orderId || o.id || '').toLowerCase().includes(filterVal);
-      });
+      const localOrders = [...(sourceOrders || [])]
+        .filter(o => {
+          if (o.status === 'CANCELLED') return false;
+          const sentToLocal = o.deliveryMode === 'LOCAL' || o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || Boolean(o.deliveryBoyId);
+          if (!sentToLocal) return false;
+          if (!filterVal) return true;
+          const loc = getShopLocationInfo(o);
+          const boyName = String(o.assignedDeliveryBoyName || o.deliveryBoyName || '').toLowerCase();
+          return normalizeRegionText(loc.taluk).includes(filterVal) ||
+                 normalizeRegionText(loc.district).includes(filterVal) ||
+                 boyName.includes(filterVal) ||
+                 String(o.orderId || o.id || '').toLowerCase().includes(filterVal);
+        })
+        .sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
 
       if (localOrders.length === 0) {
-        container.innerHTML = `<div style="color:#555; padding:4px;">ಯಾವುದೇ ಆರ್ಡರ್ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ. ಆರ್ಡರ್‌ನಲ್ಲಿ <b>"🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್"</b> ಆಯ್ಕೆ ಮಾಡಿ ಕಳುಹಿಸಿ.</div>`;
+        container.innerHTML = `<div style="color:#555; padding:4px;">ಯಾವುದೇ ಆರ್ಡರ್ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ.</div>`;
         return;
       }
 
       container.innerHTML = localOrders.map(o => {
         const loc = getShopLocationInfo(o);
+        const boyId = o.deliveryBoyId || 'N/A';
+        const boyObj = allDeliveryBoys.find(b => String(b.id) === String(boyId) || String(b.docId) === String(boyId));
+        const receiverName = o.receiverName || o.customer?.name || 'ಗ್ರಾಹಕರು';
+        const receiverPhone = o.receiverPhone || o.customer?.phone || '';
+        const receiverId = o.receiverId || o.customerId || o.customer?.id || receiverPhone || 'N/A';
+        const isDeliveredDone = Boolean(o.isDelivered || o.delivered || o.status === 'DELIVERED' || o.status === 'STEP_4');
+
         const targetBoys = o.assignedDeliveryBoyName
-          ? `${o.assignedDeliveryBoyName} (ID: ${o.deliveryBoyId || 'N/A'})`
-          : (Array.isArray(o.targetDeliveryBoyIds) && o.targetDeliveryBoyIds.length > 0
-              ? `${o.targetDeliveryBoyIds.length} ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ`
-              : `ಆಯಾ ತಾಲೂಕಿನ (${loc.taluk || 'ಸ್ಥಳೀಯ'}) ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ`);
+          ? `${o.assignedDeliveryBoyName} (ಡೆಲಿವರಿ ಬಾಯ್ ID: ${boyId})`
+          : (boyObj ? `${boyObj.name} (ಡೆಲಿವರಿ ಬಾಯ್ ID: ${boyObj.id || boyId})` : `ಆಯಾ ತಾಲೂಕಿನ (${loc.taluk || 'ಸ್ಥಳೀಯ'}) ಡೆಲಿವರಿ ಬಾಯ್`);
 
         return `
           <div style="background:#fff; border:1px solid #bbdefb; border-radius:6px; padding:6px 8px; margin-bottom:5px;">
             <b>📦 ಆರ್ಡರ್: ${o.orderId || o.id}</b> — ${o.productName}<br>
-            <b>📍 ಅಂಗಡಿ ಸ್ಥಳ:</b> ತಾಲೂಕು: <b>${loc.taluk || 'ನಮೂದಿಸಿಲ್ಲ'}</b> | ಜಿಲ್ಲೆ: <b>${loc.district || 'ನಮೂದಿಸಿಲ್ಲ'}</b> (${loc.shopName})<br>
-            <b>🛵 ಡೆಲಿವರಿ ಬಾಯ್ (ಕಾಣಿಸುತ್ತಿರುವ ಆರ್ಡರ್):</b> <span style="color:#0d47a1; font-weight:800;">${targetBoys}</span> | ಸ್ಥಿತಿ: <b>${o.localDeliveryStatus || 'SENT_TO_LOCAL_BOY'}</b>
+            <b>📍 ತಾಲೂಕು:</b> <b>${loc.taluk || 'ನಮೂದಿಸಿಲ್ಲ'}</b> | <b>ಡೆಲಿವರಿ ಬಾಯ್:</b> <span style="color:#0d47a1; font-weight:800;">${targetBoys}</span><br>
+            <b>🙋 ಡೆಲಿವರಿ ಸ್ವೀಕರಿಸುವವರು:</b> ಹೆಸರು: <b>${receiverName}</b> | ID: <b>${receiverId}</b> | ಮೊಬೈಲ್: <b>${receiverPhone}</b><br>
+            <b>ಸ್ಥಿತಿ:</b> ${isDeliveredDone ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</span>` : `<b>${o.localDeliveryStatus || 'ಕಳುಹಿಸಲಾಗಿದೆ'}</b>`}
           </div>
         `;
       }).join('');
     }
 
-    // --- TAB 0: LIVE ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS ---
+    // --- TAB 0: LIVE ORDERS (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ; ಒಂದು ಸತಿ ಕಳಿಸಿದ ಮೇಲೆ ಲೋಕಲ್ ಬಟನ್ & ವಿಧಾನ ಬದಲಾಯಿಸಿ ಮಾಯ) ---
     function renderOrders(list) {
       const container = document.getElementById('ordersListContainer');
       const summaryBox = document.getElementById('masterDeliveryChargeSummary');
@@ -549,6 +550,7 @@
         return;
       }
 
+      // ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ ಬರಬೇಕು, ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ ಹೋಗಬೇಕು
       const sortedList = [...list].sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
 
       let utrCounts = {};
@@ -570,17 +572,21 @@
         let status = o.status || 'CONFIRMED';
         let upiTxn = o.upiTransactionId || '';
         let proofPhoto = o.paymentProofPhoto || '';
-        let deliveryMode = o.deliveryMode || ''; // 'LOCAL' or 'DTDC'
+        let deliveryMode = o.deliveryMode || '';
         let dtdcAwb = o.dtdcAwbNumber || '';
         let itemOnlyPrice = getOrderItemOnlyPrice(o);
         let orderDelCharge = getOrderDeliveryCharge(o);
-        let isPackedByShop = isShopPackedOrder(o);
         let dtdcOtp = o.dtdcOtp || o.pickupOtp || o.deliveryOtp || String(1000 + ((Math.abs((o.orderId || o.id || '').split('').reduce((a,c)=>a+c.charCodeAt(0),0))) % 8999));
         let isDtdcCompleted = Boolean(o.dtdcCompleted === true || o.status === 'DTDC_COMPLETED' || o.status === 'DELIVERED' || o.status === 'STEP_4');
-        let isFinalSuccess = Boolean(o.deliverySuccess === true || o.status === 'DELIVERED' || o.status === 'STEP_4');
+        let isFinalSuccess = Boolean(o.deliverySuccess === true || o.isDelivered === true || o.delivered === true || o.status === 'DELIVERED' || o.status === 'STEP_4');
+        let alreadySentToLocal = Boolean(o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || o.localDeliveryDispatched === true);
 
         const locInfo = getShopLocationInfo(o);
         const matchingBoys = findLocalDeliveryBoysForLocation(locInfo.taluk, locInfo.district);
+
+        const receiverName = o.receiverName || o.customer?.name || 'ಗ್ರಾಹಕರು';
+        const receiverPhone = o.receiverPhone || o.customer?.phone || '';
+        const receiverId = o.receiverId || o.customerId || o.customer?.id || receiverPhone || 'N/A';
 
         let cleanUtr = upiTxn.trim().toLowerCase();
         let isDuplicateUtr = (cleanUtr && cleanUtr !== 'ನಮೂದಿಸಿಲ್ಲ' && utrCounts[cleanUtr] > 1);
@@ -588,7 +594,7 @@
         let isFakeOrDuplicate = isDuplicateUtr || isDuplicateProof;
 
         let orderHeaderBadge = isNewestOrder
-          ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ</div>`
+          ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ (ಮೇಲೆ)</div>`
           : `<div style="background:#e0e0e0; color:#424242; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">🕒 ಹಳೆಯ ಆರ್ಡರ್</div>`;
 
         let modeLabelBadge = deliveryMode === 'DTDC'
@@ -603,12 +609,11 @@
 
         let verificationBadge = isFakeOrDuplicate ? 
           `<div style="background:#ffebee; color:#d32f2f; border:1px solid #ffcdd2; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">⚠️ ಎಚ್ಚರಿಕೆ: ಇದು ನಕಲಿ / ಹಳೆ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಥವಾ ಡ್ಯೂಪ್ಲಿಕೇಟ್ UTR!</div>` :
-          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಒರಿಜಿನಲ್ ಹೊಸ ಪಾವತಿ (ಪರಿಶೀಲಿಸಲಾಗಿದೆ)</div>`;
+          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಒರಿಜಿನಲ್ ಹೊಸ ಪಾವತಿ</div>`;
 
         let proofHtml = proofPhoto ? `
           <div style="margin-top:6px; text-align:center;">
-            <img src="${proofPhoto}" style="max-width:100%; max-height:200px; object-fit:contain; border-radius:6px; border:2px solid #ccc; cursor:pointer; background:#fff;" onclick="openImageModal('${proofPhoto}', 'ಪಾವತಿ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ (Full View)')" title="ಫೋಟೋ ಪೂರ್ಣವಾಗಿ ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ">
-            <div style="font-size:0.7rem; color:#666;">ಫೋಟೋ ಮೇಲೆ ಕ್ಲಿಕ್ ಮಾಡಿ ಪೂರ್ಣವಾಗಿ ನೋಡಿ</div>
+            <img src="${proofPhoto}" style="max-width:100%; max-height:180px; object-fit:contain; border-radius:6px; border:2px solid #ccc; cursor:pointer; background:#fff;" onclick="openImageModal('${proofPhoto}', 'ಪಾವತಿ ಸ್ಕ್ರೀನ್‌ಶಾಟ್')" title="ದೊಡ್ಡದಾಗಿ ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ">
           </div>
         ` : '';
 
@@ -618,7 +623,7 @@
 
         let shippingActionHtml = `
           <div style="background:#f0f4f8; padding:8px; border-radius:6px; margin-top:8px; font-size:0.8rem;">
-            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ (ಅಂಗಡಿ ಸ್ಥಳ — ತಾಲೂಕು: ${locInfo.taluk || 'ನಮೂದಿಸಿಲ್ಲ'} | ಜಿಲ್ಲೆ: ${locInfo.district || 'ನಮೂದಿಸಿಲ್ಲ'}):</b>
+            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ (ತಾಲೂಕು: ${locInfo.taluk || 'ನಮೂದಿಸಿಲ್ಲ'} | ಜಿಲ್ಲೆ: ${locInfo.district || 'ನಮೂದಿಸಿಲ್ಲ'}):</b>
             <div style="display:flex; gap:6px; margin-top:6px;">
               <button class="btn btn-primary" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'LOCAL', '${dtdcOtp}')">🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್</button>
               <button class="btn btn-warning" style="flex:1; padding:6px;" onclick="setOrderDeliveryMode('${o.id}', 'DTDC', '${dtdcOtp}')">📦 DTDC ಕೊರಿಯರ್ ಪಿಕಪ್</button>
@@ -627,33 +632,23 @@
         `;
 
         if (deliveryMode === 'LOCAL') {
-          let localStepText = isPackedByShop
-            ? `✔ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡಿದ್ದಾರೆ — ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ.`
-            : `⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಮಾಡುವ ಮುನ್ನವೇ ಅಥವಾ ನಂತರ <b>"🚀 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿ"</b> ಬಟನ್ ಒತ್ತಿ ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ತಕ್ಷಣ ಕಳುಹಿಸಬಹುದು.`;
-
-          let sentStatusBanner = (o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || o.deliveryBoyId)
-            ? `<div style="background:#ffffff; border:1px solid #66bb6a; color:#1b5e20; padding:5px 7px; border-radius:4px; margin-top:5px; font-weight:700;">
-                 ✅ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ (${o.assignedDeliveryBoyName || 'ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳು'}) — ತಾಲೂಕು: <b>${o.assignedTaluk || locInfo.taluk || 'N/A'}</b>
+          let sentStatusBanner = alreadySentToLocal
+            ? `<div style="background:#ffffff; border:1px solid #66bb6a; color:#1b5e20; padding:6px 8px; border-radius:4px; margin-top:5px; font-weight:700;">
+                 ✅ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ (${o.assignedDeliveryBoyName || 'ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್'}, ID: ${o.deliveryBoyId || 'N/A'}) — ತಾಲೂಕು: <b>${o.assignedTaluk || locInfo.taluk || 'N/A'}</b><br>
+                 ${isFinalSuccess ? `<span style="color:#1b5e20; font-size:0.85rem;">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</span>` : `<span style="color:#e65100;">⏳ ಡೆಲಿವರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ</span>`}
                </div>`
-            : `<div style="background:#fff8e1; border:1px solid #ffe082; color:#8d6e63; padding:5px 7px; border-radius:4px; margin-top:5px; font-weight:700;">
-                 ⚠️ ಇನ್ನೂ ನೇರವಾಗಿ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ — ಕೆಳಗಿನ ಬಟನ್ ಒತ್ತಿ ಕಳುಹಿಸಿ.
+            : `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
+                 <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; font-size:0.76rem; background:#fff;">
+                   <option value="ALL_TALUK">📍 ಈ ತಾಲೂಕಿನ (${locInfo.taluk || 'ಸ್ಥಳೀಯ'}) ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳಿಸಿ</option>
+                   ${boyOptionsHtml}
+                 </select>
+                 <button class="btn btn-success" style="width:100%; padding:7px; font-size:0.78rem;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿ</button>
                </div>`;
 
           shippingActionHtml = `
             <div style="background:#e8f5e9; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem; color:#1b5e20; border:1px solid #a5d6a7;">
-              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ (ಜಿಲ್ಲೆ: ${locInfo.district || 'N/A'} | ತಾಲೂಕು: ${locInfo.taluk || 'N/A'}):</b><br>
-              ${localStepText}
+              <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ (ಜಿಲ್ಲೆ: ${locInfo.district || 'N/A'} | ತಾಲೂಕು: ${locInfo.taluk || 'N/A'}):</b>
               ${sentStatusBanner}
-
-              <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
-                <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; font-size:0.76rem; background:#fff;">
-                  <option value="ALL_TALUK">📍 ಈ ತಾಲೂಕಿನ (${locInfo.taluk || 'ಸ್ಥಳೀಯ'}) ಎಲ್ಲಾ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಕಳಿಸಿ</option>
-                  ${boyOptionsHtml}
-                </select>
-                <button class="btn btn-success" style="width:100%; padding:7px; font-size:0.78rem;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿ</button>
-              </div>
-
-              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
             </div>
           `;
         } else if (deliveryMode === 'DTDC') {
@@ -662,27 +657,26 @@
 
           shippingActionHtml = `
             <div style="background:#fff3e0; border:1px solid #ffb74d; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem;">
-              <b>📦 DTDC ಕೊರಿಯರ್ ವಿವರ & OTP (ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ):</b><br>
+              <b>📦 DTDC ಕೊರಿಯರ್ ವಿವರ & OTP:</b><br>
               <div style="background:#e3f2fd; border:1px solid #90caf9; padding:6px; border-radius:5px; margin:5px 0;">
-                <b>🔐 DTDC ಮಾಸ್ಟರ್ OTP:</b> <span style="font-size:1.05rem; font-weight:900; color:#0d47a1; letter-spacing:1.5px;">${dtdcOtp}</span><br>
-                <span style="font-size:0.7rem; color:#37474f;">ಗ್ರಾಹಕರಿಗೆ "DTDC ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ" ಎಂದು ಕಾಣುತ್ತದೆ; OTP ಕಾಣುವುದಿಲ್ಲ.</span>
+                <b>🔐 DTDC ಮಾಸ್ಟರ್ OTP:</b> <span style="font-size:1.05rem; font-weight:900; color:#0d47a1;">${dtdcOtp}</span>
               </div>
 
               <div style="background:#ffffff; border:1px dashed #e65100; padding:6px; border-radius:5px; margin:5px 0;">
-                <b>📲 DTDC ಪೇಮೆಂಟ್ QR & UPI (ನಮಗೆ ಪಾವತಿ ಮಾಡಲು):</b><br>
+                <b>📲 DTDC ಪೇಮೆಂಟ್ QR & UPI:</b><br>
                 <b>UPI ID:</b> <span style="color:#0d47a1; font-weight:800;">${shopUpi}</span><br>
-                <button class="btn btn-primary" style="margin-top:4px; padding:4px 8px; font-size:0.72rem;" onclick="openImageModal('${shopQr}', 'DTDC ಪೇಮೆಂಟ್ QR ಕೋಡ್ - UPI: ${shopUpi}')">📷 ನಮ್ಮ QR ಕೋಡ್ ನೋಡಿ</button>
+                <button class="btn btn-primary" style="margin-top:4px; padding:4px 8px; font-size:0.72rem;" onclick="openImageModal('${shopQr}', 'DTDC ಪೇಮೆಂಟ್ QR ಕೋಡ್')">📷 QR ಕೋಡ್ ನೋಡಿ</button>
               </div>
 
               <div style="display:flex; gap:6px; margin-top:5px;">
-                <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC AWB ನಂಬರ್ ಹಾಕಿ" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
+                <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC AWB ನಂಬರ್" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
                 <button class="btn btn-success" style="padding:6px 10px;" onclick="saveDtdcAwb('${o.id}')">💾 ಸೇವ್</button>
               </div>
 
               <div style="margin-top:7px; padding-top:6px; border-top:1px solid #ffe0b2;">
                 ${!isDtdcCompleted
-                  ? `<button class="btn btn-warning" style="width:100%; padding:7px;" onclick="markDtdcAutoConfirmed('${o.id}')">🔄 DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್ ತೋರಿಸಿ</button>`
-                  : `<div style="background:#e8f5e9; color:#1b5e20; padding:5px 7px; border-radius:4px; font-weight:800; margin-bottom:5px;">✔ ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ (DTDC ಆರ್ಡರ್ ಪೂರ್ಣಗೊಂಡಿದೆ)</div>`
+                  ? `<button class="btn btn-warning" style="width:100%; padding:7px;" onclick="markDtdcAutoConfirmed('${o.id}')">🔄 DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್</button>`
+                  : `<div style="background:#e8f5e9; color:#1b5e20; padding:5px 7px; border-radius:4px; font-weight:800; margin-bottom:5px;">✔ ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ</div>`
                 }
 
                 <div style="margin-top:5px;">
@@ -691,12 +685,10 @@
                 </div>
 
                 <div style="margin-top:6px;">
-                  <button class="btn btn-success" style="width:100%; padding:8px;" onclick="completeFinalDeliverySuccess('${o.id}')">🏁 ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ (ಅಂತಿಮ ಹಂತ)</button>
+                  <button class="btn btn-success" style="width:100%; padding:8px;" onclick="completeFinalDeliverySuccess('${o.id}')">🏁 ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್</button>
                 </div>
-                ${isFinalSuccess ? `<div style="margin-top:5px; color:#1b5e20; font-weight:800;">🎉 ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿ ಮುಕ್ತಾಯವಾಗಿದೆ!</div>` : ''}
+                ${isFinalSuccess ? `<div style="margin-top:5px; color:#1b5e20; font-weight:800;">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</div>` : ''}
               </div>
-
-              <div style="text-align:right; margin-top:4px;"><a href="#" onclick="setOrderDeliveryMode('${o.id}', '', '${dtdcOtp}')" style="color:#d32f2f; font-size:0.7rem;">ವಿಧಾನ ಬದಲಾಯಿಸಿ</a></div>
             </div>
           `;
         }
@@ -712,13 +704,15 @@
             <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px;">
               ${modeLabelBadge}
               ${paymentStatusBadge}
+              ${isFinalSuccess ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</span>` : ''}
             </div>
             <b>ಆರ್ಡರ್ ID: ${o.orderId || o.id}</b><br>
-            <b>ವಸ್ತು:</b> ${o.productName} - ಅಂಗಡಿ ಮೊತ್ತ: ₹${itemOnlyPrice} | <b>ಡೆಲಿವರಿ ಚಾರ್ಜ್ (ಸೇವ್): ₹${orderDelCharge}</b> (ಒಟ್ಟು: ₹${o.totalPrice || (itemOnlyPrice + orderDelCharge)})<br>
-            <b>ಅಂಗಡಿ:</b> ${locInfo.shopName} (${locInfo.taluk || 'N/A'}, ${locInfo.district || 'N/A'}) | <b>ಗ್ರಾಹಕರು:</b> ${o.customer?.name} (${o.customer?.phone})<br>
+            <b>ವಸ್ತು:</b> ${o.productName} - ವಸ್ತುವಿನ ಬೆಲೆ: <b>₹${itemOnlyPrice}</b> | ಡೆಲಿವರಿ ಚಾರ್ಜ್: ₹${orderDelCharge} (ಒಟ್ಟು: ₹${o.totalPrice || (itemOnlyPrice + orderDelCharge)})<br>
+            <b>ಅಂಗಡಿ:</b> ${locInfo.shopName} (ತಾಲೂಕು: <b>${locInfo.taluk || 'N/A'}</b>, ಜಿಲ್ಲೆ: ${locInfo.district || 'N/A'})<br>
+            <b>ಡೆಲಿವರಿ ಸ್ವೀಕರಿಸುವವರು:</b> ಹೆಸರು: <b>${receiverName}</b> | ID: <b>${receiverId}</b> | ಮೊಬೈಲ್: <b>${receiverPhone}</b><br>
             <b>ವಿಳಾಸ:</b> ${o.customer?.village || 'N/A'}<br>
             <b>ಪಾವತಿ ವಿಧಾನ:</b> ${o.paymentMode || 'UPI'} | <b>UTR ID:</b> ${upiTxn || 'ನಮೂದಿಸಿಲ್ಲ'}<br>
-            <b>ಆರ್ಡರ್ ಸ್ಥಿತಿ:</b> ${status}
+            <b>ಆರ್ಡರ್ ಸ್ಥಿತಿ:</b> ${isFinalSuccess ? '✔ ಡೆಲಿವರಿ ಆಗಿದೆ' : status}
             ${verificationBadge}
             ${proofHtml}
             ${shippingActionHtml}
@@ -753,27 +747,13 @@
         } else if (mode === 'LOCAL') {
           updatePayload.hideOtpFromCustomer = false;
           updatePayload.customerShippingText = 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಮೂಲಕ ಡೆಲಿವರಿ';
-          updatePayload.sentToLocalDeliveryBoy = true;
-          updatePayload.assignedToLocalDelivery = true;
-          updatePayload.localDeliveryStatus = 'ASSIGNED_TO_LOCAL_BOY';
           updatePayload.targetDeliveryBoyIds = matchingBoys.map(b => String(b.id || b.docId));
-          if (!orderObj.assignedDeliveryBoyName) {
-            updatePayload.assignedDeliveryBoyName = `${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್`;
-          }
-        } else {
-          updatePayload.sentToLocalDeliveryBoy = false;
-          updatePayload.assignedToLocalDelivery = false;
         }
         await window.updateDoc(window.doc(window.db, "orders", orderId), updatePayload);
-        alert(mode === 'DTDC'
-          ? "📦 DTDC ಪಿಕಪ್ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ OTP ಕಾಣುವುದಿಲ್ಲ; ಇಲ್ಲಿ ಮಾಸ್ಟರ್ OTP ಕಾಣಿಸುತ್ತದೆ."
-          : (mode === 'LOCAL'
-              ? `🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಮೋಡ್ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ (${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಆರ್ಡರ್ ಸಿದ್ಧವಾಗಿದೆ).`
-              : "ಮೋಡ್ ಮರುಹೊಂದಿಸಲಾಗಿದೆ."));
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    // ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಿಂದ ತಾಲೂಕು/ಜಿಲ್ಲೆಯ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ನೇರವಾಗಿ ಆರ್ಡರ್ ಕಳಿಸುವ ಫಂಕ್ಷನ್
+    // ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಆರ್ಡರ್ ಕಳಿಸಿದ ಮೇಲೆ ಬಟನ್ ಮಾಯವಾಗುತ್ತದೆ
     async function dispatchOrderToLocalDeliveryBoy(orderId) {
       const orderObj = allOrders.find(item => item.id === orderId) || {};
       const locInfo = getShopLocationInfo(orderObj);
@@ -783,13 +763,15 @@
 
       let chosenBoy = null;
       let targetBoyIds = matchingBoys.map(b => String(b.id || b.docId));
-      let boyLabel = `${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳು`;
+      let boyLabel = `${locInfo.taluk || 'ಸ್ಥಳೀಯ'} ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್`;
+      let chosenBoyId = matchingBoys[0] ? String(matchingBoys[0].id || matchingBoys[0].docId) : '';
 
       if (chosenVal && chosenVal !== 'ALL_TALUK') {
         chosenBoy = allDeliveryBoys.find(b => String(b.id || b.docId) === String(chosenVal));
         if (chosenBoy) {
           targetBoyIds = [String(chosenBoy.id || chosenBoy.docId)];
           boyLabel = `${chosenBoy.name} (${chosenBoy.taluk || locInfo.taluk || 'ತಾಲೂಕು'})`;
+          chosenBoyId = String(chosenBoy.id || chosenBoy.docId);
         }
       }
 
@@ -798,18 +780,19 @@
           deliveryMode: 'LOCAL',
           sentToLocalDeliveryBoy: true,
           assignedToLocalDelivery: true,
+          localDeliveryDispatched: true,
           localDeliveryStatus: 'SENT_TO_LOCAL_BOY',
           shopTaluk: locInfo.taluk,
           shopDistrict: locInfo.district,
           assignedTaluk: locInfo.taluk,
           assignedDistrict: locInfo.district,
-          deliveryBoyId: chosenBoy ? String(chosenBoy.id || chosenBoy.docId) : (matchingBoys[0] ? String(matchingBoys[0].id || matchingBoys[0].docId) : ''),
+          deliveryBoyId: chosenBoyId,
           assignedDeliveryBoyName: boyLabel,
           targetDeliveryBoyIds: targetBoyIds,
           dispatchedToLocalAt: Date.now(),
           updatedAt: window.serverTimestamp()
         });
-        alert(`✅ ಆರ್ಡರ್ (${orderObj.orderId || orderId}) ಯಶಸ್ವಿಯಾಗಿ ${boyLabel} ಅವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!`);
+        alert(`✅ ಆರ್ಡರ್ (${orderObj.orderId || orderId}) ${boyLabel} ಅವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!`);
       } catch(e) {
         alert("ದೋಷ: " + e.message);
       }
@@ -823,7 +806,7 @@
           status: 'DTDC_AUTO_CONFIRMED',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ ಎಂದು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
+        alert("✅ DTDC ಆರ್ಡರ್ ಮುಗಿದಿದೆ — ಆಟೋ ಕನ್ಫರ್ಮ್ ಆಗಿದೆ!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -843,7 +826,7 @@
           status: 'OTP_CONFIRMED',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ OTP ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಲಾಗಿದೆ! ಈಗ ಕೊನೆಯಲ್ಲಿ 'ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್' ಬಟನ್ ಒತ್ತಿ.");
+        alert("✅ OTP ಪರಿಶೀಲಿಸಿ ಆರ್ಡರ್ ಕನ್ಫರ್ಮ್ ಮಾಡಲಾಗಿದೆ!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -857,7 +840,7 @@
           paymentStatus: 'SUCCESS',
           completedAt: window.serverTimestamp()
         });
-        alert("🎉 ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ ಎಂದು ಅಂತಿಮವಾಗಿ ಸೇವ್ ಆಗಿದೆ!");
+        alert("🎉 ಡೆಲಿವರಿ ಆಗಿದೆ ಎಂದು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -873,7 +856,7 @@
           status: 'SHIPPED_DTDC',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ DTDC AWB ನಂಬರ್ ಯಶಸ್ವಿಯಾಗಿ ಸೇವ್ ಆಯಿತು!");
+        alert("✅ DTDC AWB ನಂಬರ್ ಸೇವ್ ಆಯಿತು!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -885,12 +868,12 @@
             paymentStatus: newStatus === 'CONFIRMED' ? 'SUCCESS' : 'FAILED',
             updatedAt: window.serverTimestamp()
           });
-          alert("✅ ಆರ್ಡರ್ ಸ್ಥಿತಿ ಯಶಸ್ವಿಯಾಗಿ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
+          alert("✅ ಆರ್ಡರ್ ಸ್ಥಿತಿ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
         } catch(e) { alert("Error: " + e.message); }
       }
     }
 
-    // --- TAB 1: SHOP OWNERS & COMMISSION ---
+    // --- TAB 1: SHOP OWNERS (ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ, ಕಮಿಷನ್ ಕಟ್ & ಪೇಮೆಂಟ್ ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿದರೆ 0 + ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್) ---
     function renderShops(list) {
       const container = document.getElementById('shopsListContainer');
       if (list.length === 0) {
@@ -899,20 +882,30 @@
       }
 
       container.innerHTML = list.map(s => {
-        let commRate = s.commissionPercent !== undefined ? Number(s.commissionPercent) : 15;
-        let shopOrders = allOrders.filter(o => o.shopId === String(s.id) && (o.status === 'DELIVERED' || o.status === 'STEP_4' || o.status === 'RETURN_COMPLETED'));
-        let totalSales = shopOrders.reduce((acc, curr) => acc + getOrderItemOnlyPrice(curr), 0);
+        let commRate = s.commissionPercent !== undefined ? Number(s.commissionPercent) : 0;
+        let shopOrders = allOrders.filter(o =>
+          String(o.shopId) === String(s.id) &&
+          (o.status === 'DELIVERED' || o.status === 'STEP_4' || o.status === 'RETURN_COMPLETED') &&
+          o.status !== 'CANCELLED'
+        );
 
-        let returnOrders = allOrders.filter(o => o.shopId === String(s.id) && (o.status === 'RETURNED' || o.isReturned || o.status === 'RETURN_COMPLETED' || o.isReturnRequested));
+        let rawItemSales = shopOrders.reduce((acc, curr) => acc + getOrderItemOnlyPrice(curr), 0);
+        let returnOrders = allOrders.filter(o =>
+          String(o.shopId) === String(s.id) &&
+          (o.status === 'RETURNED' || o.isReturned || o.status === 'RETURN_COMPLETED' || o.isReturnRequested)
+        );
         let totalReturned = returnOrders.reduce((acc, curr) => acc + getOrderItemOnlyPrice(curr), 0);
 
-        let effectiveSales = Math.max(0, totalSales - totalReturned);
-        let commissionCutAmount = Math.round(effectiveSales * (commRate / 100));
-        let netPayable = Math.max(0, effectiveSales - commissionCutAmount);
+        let effectiveItemPrice = Math.max(0, rawItemSales - totalReturned);
+        let commissionCutAmount = Math.round(effectiveItemPrice * (commRate / 100));
+        let calculatedNetPayable = Math.max(0, effectiveItemPrice - commissionCutAmount);
+
+        let isShopPaid = s.shopPaymentSettled === true || s.paymentStatus === 'SUCCESS';
+        let netPayable = isShopPaid ? 0 : calculatedNetPayable;
 
         let qrBtnHtml = '';
         if (s.qrPhoto && s.qrPhoto.length > 50) {
-          qrBtnHtml = `<button class="btn btn-success" style="flex:1;" onclick="openImageModal('${s.qrPhoto}', 'ಅಂಗಡಿ ಮಾಲೀಕರ ಒರಿಜಿನಲ್ ಕ್ಯೂಆರ್ ಕೋಡ್ - ${s.shopName}')">📷 ಕ್ಯೂಆರ್ ಕೋಡ್ ನೋಡಿ</button>`;
+          qrBtnHtml = `<button class="btn btn-success" style="flex:1;" onclick="openImageModal('${s.qrPhoto}', 'ಅಂಗಡಿ ಕ್ಯೂಆರ್ ಕೋಡ್ - ${s.shopName}')">📷 ಕ್ಯೂಆರ್ ಕೋಡ್ ನೋಡಿ</button>`;
         } else {
           qrBtnHtml = `<span style="background:#ffebee; color:#d32f2f; padding:6px; border-radius:4px; font-size:0.75rem; font-weight:bold; flex:1; text-align:center;">❌ ಕ್ಯೂಆರ್ ಕೋಡ್ ಹಾಕಿಲ್ಲ</span>`;
         }
@@ -921,18 +914,23 @@
 
         return `
           <div class="card-box" style="border-left:4px solid var(--secondary);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              ${isShopPaid ? `<span class="status-pill-paid">✔ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್</span>` : `<span class="status-pill-pending">⏳ ಪೇಮೆಂಟ್ ಬಾಕಿ</span>`}
+              <span style="font-size:0.74rem; font-weight:800; color:#37474f;">ID: <b>${s.id}</b></span>
+            </div>
+
             <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
               <img src="${s.photo || 'https://via.placeholder.com/60'}" style="width:50px; height:50px; object-fit:cover; border-radius:50%; border:1px solid #ccc;">
               <div>
                 <b>${s.shopName} (${s.shopType || 'ಇತರ'})</b><br>
                 ಮಾಲೀಕರು: ${s.name} | ಫೋನ್: ${s.phone}<br>
-                ID: <b>${s.id}</b> | ಸ್ಥಳ: ${s.taluk}, ${s.district}
+                ತಾಲೂಕು: <b>${s.taluk || ''}</b> | ಜಿಲ್ಲೆ: <b>${s.district || ''}</b>
               </div>
             </div>
 
             <div style="background:#e8f4fd; padding:8px; border-radius:6px; font-size:0.8rem; margin-bottom:8px;">
-              <b>📊 ಲೆಕ್ಕಾಚಾರ & ಕಮಿಷನ್ ಸೆಟ್ಟಿಂಗ್ (ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ):</b><br>
-              • ಅಂಗಡಿ ವಸ್ತು ಮಾರಾಟ: ₹${totalSales} (ರಿಟರ್ನ್ ಕಡಿತ: -₹${totalReturned})<br>
+              <b>📊 ವಸ್ತುವಿನ ಬೆಲೆ & ಕಮಿಷನ್ ಲೆಕ್ಕಾಚಾರ:</b><br>
+              • ವಸ್ತುವಿನ ಬೆಲೆ (ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ): <b>₹${effectiveItemPrice}</b> (ರಿಟರ್ನ್ ಕಡಿತ: -₹${totalReturned})<br>
 
               <div style="display:flex; align-items:center; gap:6px; margin:6px 0;">
                 <label style="font-weight:bold; color:#1565c0;">ಕಮಿಷನ್ ಕಡಿತ (%):</label>
@@ -940,11 +938,12 @@
                 <button class="btn btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="saveShopCommission('${s.docId}')">💾 ಸೇವ್</button>
               </div>
 
-              • ಕಮಿಷನ್ ಕಟ್ (${commRate}%): <span style="color:#d32f2f; font-weight:bold;">-₹${commissionCutAmount}</span> | <b>ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ನೀಡಬೇಕಾದ ಶುದ್ಧ ಮೊತ್ತ: ₹${netPayable}</b>
+              • ಕಮಿಷನ್ ಕಟ್ (${commRate}%): <span style="color:#d32f2f; font-weight:bold;">-₹${commissionCutAmount}</span><br>
+              • <b>ನೀಡಬೇಕಾದ ಅಮೌಂಟ್: <span style="color:#1b5e20; font-size:1rem;">₹${netPayable}</span></b>
             </div>
 
-            <div style="display:flex; gap:6px; margin-bottom:8px;">
-              <button class="btn btn-warning" style="flex:1;" onclick="openImageModal('${s.qrPhoto || ''}', 'ಅಂಗಡಿ ಕ್ಯೂಆರ್ ಕೋಡ್')">💳 ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${netPayable})</button>
+            <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+              <button class="btn btn-warning" style="flex:1;" onclick="payShopOwnerNow('${s.docId}', '${s.shopName}', ${netPayable})">💳 ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${netPayable})</button>
               ${qrBtnHtml}
             </div>
 
@@ -953,13 +952,25 @@
                 ${isPaid ? '✔ ಮೆಂಬರ್‌ಶಿಪ್ ಸಕ್ಸಸ್' : '❌ ಮೆಂಬರ್‌ಶಿಪ್ ಪೆಂಡಿಂಗ್'}
               </span>
               <button class="btn ${isPaid ? 'btn-danger' : 'btn-success'}" style="padding:4px 8px;" onclick="toggleShopMembership('${s.docId}', ${!isPaid})">
-                ${isPaid ? 'ಪೆಂಡಿಂಗ್‌ಗೆ ಬದಲಾಯಿಸಿ' : 'ಮೆಂಬರ್‌ಶಿಪ್ ಒಪ್ಪಿಗೆ (Approve)'}
+                ${isPaid ? 'ಪೆಂಡಿಂಗ್‌ಗೆ ಬದಲಾಯಿಸಿ' : 'ಮೆಂಬರ್‌ಶಿಪ್ ಒಪ್ಪಿಗೆ'}
               </button>
               <button class="btn btn-danger" onclick="deleteRecord('shop_owners', '${s.docId}', 'ಅಂಗಡಿ')">ಸಂಪೂರ್ಣ ಡಿಲೀಟ್</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function payShopOwnerNow(docId, shopName, amount) {
+      try {
+        await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
+          shopPaymentSettled: true,
+          paymentStatus: 'SUCCESS',
+          lastPaidAmount: Number(amount || 0),
+          paidAt: window.serverTimestamp()
+        });
+        alert(`✅ ${shopName} ಅವರಿಗೆ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿದೆ! ಈಗ ಮೊತ್ತ ₹0 ಆಗಿದೆ.`);
+      } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
     async function saveShopCommission(docId) {
@@ -971,9 +982,10 @@
       }
       try {
         await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
-          commissionPercent: percent
+          commissionPercent: percent,
+          shopPaymentSettled: false
         });
-        alert("✅ ಕಮಿಷನ್ ಶೇಕಡವಾರು ಯಶಸ್ವಿಯಾಗಿ ಸೇವ್ ಮಾಡಲಾಗಿದೆ!");
+        alert("✅ ಕಮಿಷನ್ ಶೇಕಡವಾರು ಸೇವ್ ಮಾಡಲಾಗಿದೆ!");
       } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
@@ -1012,7 +1024,7 @@
         });
         document.getElementById('bannerUrlInput').value = '';
         document.getElementById('bannerFileInput').value = '';
-        alert("🟢 ಜಾಹೀರಾತು (1200x600 ಅಳತೆಯಲ್ಲಿ) ಯಶಸ್ವಿಯಾಗಿ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ!");
+        alert("🟢 ಜಾಹೀರಾತು ಯಶಸ್ವಿಯಾಗಿ ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -1024,10 +1036,9 @@
       }
       container.innerHTML = list.map(b => `
         <div class="card-box">
-          <div class="banner-preview-box" onclick="openImageModal('${b.imageUrl}', 'ಜಾಹೀರಾತು ಬ್ಯಾನರ್ (Full View)')" title="ಪೂರ್ಣ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ನೋಡಲು ಕ್ಲಿಕ್ ಮಾಡಿ">
+          <div class="banner-preview-box" onclick="openImageModal('${b.imageUrl}', 'ಜಾಹೀರಾತು ಬ್ಯಾನರ್')">
             <img src="${b.imageUrl}" class="banner-preview-img">
           </div>
-          <div style="font-size:0.75rem; color:#666; margin-top:2px; text-align:center;">💡 ಫೋಟೋ ಪೂರ್ಣವಾಗಿ ಕಾಣುತ್ತದೆ (ಕ್ಲಿಕ್ ಮಾಡಿ ದೊಡ್ಡದಾಗಿ ನೋಡಿ)</div>
           <div style="text-align:right; margin-top:6px;">
             <button class="btn btn-danger" onclick="deleteRecord('master_banners', '${b.docId}', 'ಬ್ಯಾನರ್')">ಡಿಲೀಟ್ ಮಾಡಿ</button>
           </div>
@@ -1119,7 +1130,7 @@
       });
     }
 
-    // --- TAB 4: DELIVERY BOYS WITH CUSTOM PER-DELIVERY CHARGE SETTING, QR, DELETE & PAYMENT STATUS ---
+    // --- TAB 4: DELIVERY BOYS (ಚಿಕ್ಕ ಫೋಟೋಗಳು + ಕ್ಲಿಕ್ ಮಾಡಿದರೆ ದೊಡ್ಡದಾಗಿ & ಡೌನ್‌ಲೋಡ್ + ಪೇಮೆಂಟ್ ಬಟನ್ ಒತ್ತಿದರೆ 0 & ಪೇಮೆಂಟ್ ಆಗಿದೆ) ---
     function renderDeliveryBoys(list) {
       const container = document.getElementById('deliveryListContainer');
       if (list.length === 0) {
@@ -1131,37 +1142,47 @@
           ? Number(dbBoy.deliveryChargePerOrder)
           : 100;
 
-        let dbOrders = allOrders.filter(o => o.deliveryBoyId === String(dbBoy.id) && (o.status === 'DELIVERED' || o.status === 'STEP_4' || o.status === 'RETURN_COMPLETED'));
-        let totalEarnings = dbOrders.length * perDeliveryCharge;
+        let dbOrders = allOrders.filter(o =>
+          String(o.deliveryBoyId) === String(dbBoy.id) &&
+          (o.status === 'DELIVERED' || o.status === 'STEP_4' || o.status === 'RETURN_COMPLETED')
+        );
+        let calculatedEarnings = dbOrders.length * perDeliveryCharge;
         let isDelPaid = dbBoy.paymentStatus === 'SUCCESS' || dbBoy.isPaid === true;
+        let displayEarnings = isDelPaid ? 0 : calculatedEarnings;
 
-        let qrBtnHtml = '';
-        if (dbBoy.qrPhoto && dbBoy.qrPhoto.length > 50) {
-          qrBtnHtml = `
-            <button class="btn btn-success" style="flex:1;" onclick="openImageModal('${dbBoy.qrPhoto}', 'ಡೆಲಿವರಿ ಬಾಯ್ ಕ್ಯೂಆರ್ ಕೋಡ್ - ${dbBoy.name}')">📷 ಕ್ಯೂಆರ್ ಕೋಡ್ ನೋಡಿ</button>
-            <button class="btn btn-danger" style="padding:6px 8px;" onclick="deleteDeliveryBoyQr('${dbBoy.docId}')">🗑️ QR ಡಿಲೀಟ್</button>
-          `;
-        } else {
-          qrBtnHtml = `<span style="background:#ffebee; color:#d32f2f; padding:6px; border-radius:4px; font-size:0.75rem; font-weight:bold; flex:1; text-align:center;">❌ ಕ್ಯೂಆರ್ ಕೋಡ್ ಹಾಕಿಲ್ಲ</span>`;
-        }
+        const selfieSrc = dbBoy.selfiePhoto || dbBoy.photo || '';
+        const frontSrc = dbBoy.aadhaarFront || '';
+        const backSrc = dbBoy.aadhaarBack || '';
+        const qrSrc = dbBoy.qrPhoto || dbBoy.qrCodePhoto || '';
+
+        const docThumbsHtml = `
+          <div class="dboy-docs-grid">
+            ${selfieSrc ? `<div class="dboy-mini-doc"><img src="${selfieSrc}" onclick="openImageModal('${selfieSrc}', 'ಸೆಲ್ಫಿ ಫೋಟೋ - ${dbBoy.name}')"><span>ಸೆಲ್ಫಿ</span></div>` : ''}
+            ${frontSrc ? `<div class="dboy-mini-doc"><img src="${frontSrc}" onclick="openImageModal('${frontSrc}', 'ಆಧಾರ್ ಮುಂಭಾಗ - ${dbBoy.name}')"><span>ಆಧಾರ್ ಫ್ರಂಟ್</span></div>` : ''}
+            ${backSrc ? `<div class="dboy-mini-doc"><img src="${backSrc}" onclick="openImageModal('${backSrc}', 'ಆಧಾರ್ ಹಿಂಭಾಗ - ${dbBoy.name}')"><span>ಆಧಾರ್ ಬ್ಯಾಕ್</span></div>` : ''}
+            ${qrSrc ? `<div class="dboy-mini-doc"><img src="${qrSrc}" onclick="openImageModal('${qrSrc}', 'QR ಕೋಡ್ - ${dbBoy.name}')"><span>QR ಕೋಡ್</span></div>` : `<div class="dboy-mini-doc"><span style="color:#d32f2f; line-height:48px;">QR ಇಲ್ಲ</span></div>`}
+          </div>
+        `;
 
         return `
           <div class="card-box" style="border-left: 4px solid var(--primary);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
               <span class="${isDelPaid ? 'status-pill-paid' : 'status-pill-pending'}">
-                ${isDelPaid ? '✔ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್' : '⏳ ಪೇಮೆಂಟ್ ಪೆಂಡಿಂಗ್'}
+                ${isDelPaid ? '✔ ಡೆಲಿವರಿ ಬಾಯ್ ಪೇಮೆಂಟ್ ಆಗಿದೆ' : '⏳ ಪೇಮೆಂಟ್ ಪೆಂಡಿಂಗ್'}
               </span>
-              <span style="font-size:0.75rem; font-weight:700; color:#37474f;">ID: <b>${dbBoy.id}</b></span>
+              <span style="font-size:0.75rem; font-weight:800; color:#37474f;">ID: <b>${dbBoy.id}</b></span>
             </div>
 
-            <div style="display:flex; gap:10px; align-items:center; margin-bottom:6px;">
-              <img src="${dbBoy.photo || 'https://via.placeholder.com/60'}" style="width:50px; height:50px; object-fit:cover; border-radius:50%; border:1px solid #ccc;">
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:4px;">
+              <img src="${selfieSrc || 'https://via.placeholder.com/60'}" style="width:46px; height:46px; object-fit:cover; border-radius:50%; border:1px solid #ccc; cursor:pointer;" onclick="openImageModal('${selfieSrc}', 'ಸೆಲ್ಫಿ ಫೋಟೋ - ${dbBoy.name}')">
               <div>
                 <b>${dbBoy.name} (ತಂದೆ: ${dbBoy.fatherName || ''})</b><br>
                 ಫೋನ್: ${dbBoy.phone} | UPI: <b>${dbBoy.upiId || 'ನಮೂದಿಸಿಲ್ಲ'}</b><br>
-                ಊರು: ${dbBoy.village || ''}, ತಾಲೂಕು: <b>${dbBoy.taluk || ''}</b>, ಜಿಲ್ಲೆ: <b>${dbBoy.district || ''}</b>
+                ತಾಲೂಕು: <b>${dbBoy.taluk || ''}</b> | ಜಿಲ್ಲೆ: <b>${dbBoy.district || ''}</b> | ಊರು: ${dbBoy.village || ''}
               </div>
             </div>
+
+            ${docThumbsHtml}
 
             <div style="background:#e8f4fd; padding:8px; border-radius:6px; font-size:0.8rem; margin-bottom:8px;">
               <b>🛵 ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಸೆಟ್ಟಿಂಗ್ & ಲೆಕ್ಕಾಚಾರ:</b><br>
@@ -1170,24 +1191,14 @@
                 <input type="number" id="del_charge_input_${dbBoy.docId}" value="${perDeliveryCharge}" style="width:75px; padding:4px; text-align:center; font-weight:bold; border:1px solid #1565c0; border-radius:4px;" min="0">
                 <button class="btn btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="saveDeliveryBoyCharge('${dbBoy.docId}')">💾 ಸೇವ್</button>
               </div>
-              <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;">
-                <button class="btn btn-warning" style="padding:3px 7px; font-size:0.7rem;" onclick="quickSetDeliveryCharge('${dbBoy.docId}', 10)">₹10</button>
-                <button class="btn btn-warning" style="padding:3px 7px; font-size:0.7rem;" onclick="quickSetDeliveryCharge('${dbBoy.docId}', 20)">₹20</button>
-                <button class="btn btn-warning" style="padding:3px 7px; font-size:0.7rem;" onclick="quickSetDeliveryCharge('${dbBoy.docId}', 50)">₹50</button>
-                <button class="btn btn-warning" style="padding:3px 7px; font-size:0.7rem;" onclick="quickSetDeliveryCharge('${dbBoy.docId}', 100)">₹100</button>
-              </div>
-              • ಒಟ್ಟು ಯಶಸ್ವಿ ಡೆಲಿವರಿಗಳು: <b>${dbOrders.length}</b> × ₹${perDeliveryCharge} = <b style="color:#1b5e20; font-size:0.95rem;">ಜಮಾ ಆದ ಮೊತ್ತ: ₹${totalEarnings}</b>
+              • ಡೆಲಿವರಿಗಳು: <b>${dbOrders.length}</b> × ₹${perDeliveryCharge} | <b>ಮೊತ್ತ: <span style="color:#1b5e20; font-size:1rem;">₹${displayEarnings}</span></b>
             </div>
 
             <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-              <button class="btn btn-warning" style="flex:1;" onclick="openImageModal('${dbBoy.qrPhoto || ''}', 'ಡೆಲಿವರಿ ಬಾಯ್ ಕ್ಯೂಆರ್ ಕೋಡ್')">💳 ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${totalEarnings})</button>
-              <button class="btn btn-success" style="flex:1;" onclick="markDeliveryBoyPaid('${dbBoy.docId}', ${!isDelPaid})">
-                ${isDelPaid ? 'ಪೆಂಡಿಂಗ್‌ಗೆ ಬದಲಾಯಿಸಿ' : '✔ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್ ಮಾಡಿ'}
+              <button class="btn btn-success" style="flex:1;" onclick="markDeliveryBoyPaid('${dbBoy.docId}', '${dbBoy.name}', ${displayEarnings})">
+                ✔ ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${displayEarnings})
               </button>
-            </div>
-
-            <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-              ${qrBtnHtml}
+              ${qrSrc ? `<button class="btn btn-danger" style="padding:6px 8px;" onclick="deleteDeliveryBoyQr('${dbBoy.docId}')">🗑️ QR ಡಿಲೀಟ್</button>` : ''}
             </div>
 
             <div style="text-align:right;">
@@ -1202,21 +1213,23 @@
       if (confirm("ಈ ಡೆಲಿವರಿ ಬಾಯ್‌ನ ಕ್ಯೂಆರ್ ಕೋಡ್ ಡಿಲೀಟ್ ಮಾಡಲು ಬಯಸುವಿರಾ?")) {
         try {
           await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-            qrPhoto: ''
+            qrPhoto: '',
+            qrCodePhoto: ''
           });
           alert("✅ ಡೆಲಿವರಿ ಬಾಯ್ ಕ್ಯೂಆರ್ ಕೋಡ್ ಡಿಲೀಟ್ ಆಗಿದೆ!");
         } catch(e) { alert("ದೋಷ: " + e.message); }
       }
     }
 
-    async function markDeliveryBoyPaid(docId, paidStatus) {
+    async function markDeliveryBoyPaid(docId, boyName, paidAmt) {
       try {
         await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-          isPaid: paidStatus,
-          paymentStatus: paidStatus ? 'SUCCESS' : 'PENDING',
+          isPaid: true,
+          paymentStatus: 'SUCCESS',
+          lastPaidAmount: Number(paidAmt || 0),
           paidAt: window.serverTimestamp()
         });
-        alert(paidStatus ? "✅ ಡೆಲಿವರಿ ಬಾಯ್ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿದೆ!" : "⏳ ಪೇಮೆಂಟ್ ಪೆಂಡಿಂಗ್‌ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ.");
+        alert(`✅ ${boyName} — ಡೆಲಿವರಿ ಬಾಯ್ ಪೇಮೆಂಟ್ ಆಗಿದೆ! ಈಗ ಮೊತ್ತ ₹0 ಆಗಿದೆ.`);
       } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
@@ -1229,16 +1242,12 @@
       }
       try {
         await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-          deliveryChargePerOrder: chargeVal
+          deliveryChargePerOrder: chargeVal,
+          isPaid: false,
+          paymentStatus: 'PENDING'
         });
-        alert(`✅ ಪ್ರತಿ ಡೆಲಿವರಿಗೆ ₹${chargeVal} ಚಾರ್ಜ್ ಯಶಸ್ವಿಯಾಗಿ ಸೇವ್ ಆಗಿದೆ!`);
+        alert(`✅ ಪ್ರತಿ ಡೆಲಿವರಿಗೆ ₹${chargeVal} ಚಾರ್ಜ್ ಸೇವ್ ಆಗಿದೆ!`);
       } catch(e) { alert("ದೋಷ: " + e.message); }
-    }
-
-    async function quickSetDeliveryCharge(docId, chargeVal) {
-      const inputEl = document.getElementById(`del_charge_input_${docId}`);
-      if (inputEl) inputEl.value = chargeVal;
-      await saveDeliveryBoyCharge(docId);
     }
 
     function renderCustomers(list) {
@@ -1287,19 +1296,30 @@
       }
     }
 
-    // --- TAB 6: RETURNS / EXCHANGE WITH NET REFUND CALCULATION, UPI & QR ---
+    // --- TAB 6: RETURNS / EXCHANGE (QR, UPI, ಪೇಮೆಂಟ್ ಬಟನ್ ಒತ್ತಿದ ತಕ್ಷಣ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ + ಎಕ್ಸ್ಚೇಂಜ್ ಇದ್ದರೆ ಝೀರೋ ಪೇಮೆಂಟ್) ---
     function renderReturnsTab(orders) {
       const container = document.getElementById('returnsListContainer');
-      let returnOrders = orders.filter(o => o.isReturned || o.status === 'RETURNED' || o.status === 'RETURN_REQUESTED' || o.isReturnRequested || o.isExchange || o.paymentMode === 'EXCHANGE');
+      let returnOrders = [...orders]
+        .filter(o => o.isReturned || o.status === 'RETURNED' || o.status === 'RETURN_REQUESTED' || o.isReturnRequested || o.isExchange || o.paymentMode === 'EXCHANGE')
+        .sort((a, b) => getOrderTimeMs(b) - getOrderTimeMs(a));
+
       if (returnOrders.length === 0) {
         container.innerHTML = '<p style="color:#777; text-align:center; padding:10px;">ಯಾವುದೇ ರಿಟರ್ನ್ / ಎಕ್ಸ್ಚೇಂಜ್ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</p>';
         return;
       }
       container.innerHTML = returnOrders.map(o => {
-        let custUpi = o.customerUpiId || '';
+        const reasonStr = String(o.returnReason || o.reason || o.note || '').toLowerCase();
+        let isExchangeItem = Boolean(
+          o.isExchange === true ||
+          o.paymentMode === 'EXCHANGE' ||
+          o.returnType === 'EXCHANGE' ||
+          reasonStr.includes('ಎಕ್ಸ್ಚೇಂಜ್') ||
+          reasonStr.includes('exchange')
+        );
+
+        let custUpi = o.customerUpiId || o.upiId || '';
         let prevPaidAmt = Number(o.previousPaidAmount || o.oldAmount || o.totalPrice || o.basePrice || o.itemPrice || 0);
         let currentItemAmt = Number(o.exchangeNewAmount || o.currentItemPrice || o.basePrice || o.itemPrice || 0);
-        let isExchangeItem = Boolean(o.isExchange || o.paymentMode === 'EXCHANGE' || o.returnType === 'EXCHANGE');
 
         let retCharge = o.returnDeliveryCharge !== undefined && o.returnDeliveryCharge !== null
           ? Number(o.returnDeliveryCharge)
@@ -1309,44 +1329,53 @@
           ? Math.max(0, prevPaidAmt - currentItemAmt)
           : prevPaidAmt;
 
-        let refundAmt = Math.max(0, rawDiff - retCharge);
-        let qrPhoto = o.customerQrPhoto || '';
+        let refundAmt = isExchangeItem ? 0 : Math.max(0, rawDiff - retCharge);
+        let isRefundSuccess = o.refundPaymentSuccess === true || o.returnPaymentStatus === 'SUCCESS';
+        if (isRefundSuccess) refundAmt = 0;
+
+        let qrPhoto = o.customerQrPhoto || o.qrPhoto || '';
         let custIdVal = o.customerId || (o.customer && o.customer.id) || o.customer?.phone || o.id;
         let upiPayLink = custUpi ? `upi://pay?pa=${custUpi}&am=${refundAmt}&cu=INR&tn=Refund_Order_${o.orderId || o.id}` : '#';
 
         return `
-          <div class="card-box" style="border-left: 4px solid var(--danger);">
+          <div class="card-box" style="border-left: 4px solid ${isExchangeItem ? '#0288d1' : 'var(--danger)'};">
             <div style="background:#e3f2fd; border:1px solid #90caf9; border-radius:6px; padding:6px 8px; margin-bottom:6px;">
               <b>🆔 ಗ್ರಾಹಕರ ಐಡಿ: <span style="color:#0d47a1;">${custIdVal}</span></b> | ಆರ್ಡರ್ ID: <b>${o.orderId || o.id}</b><br>
-              <b>✅ ಗ್ರಾಹಕರಿಗೆ ಹಿಂದಕ್ಕೆ ಕೊಡಬೇಕಾದ ಶುದ್ಧ ಮೊತ್ತ: <span id="net_refund_text_${o.id}" style="color:#1b5e20; font-size:1rem; font-weight:900;">₹${refundAmt}</span></b>
+              ${isExchangeItem
+                ? `<b style="color:#01579b;">🔁 ಎಕ್ಸ್ಚೇಂಜ್ — ಝೀರೋ ಪೇಮೆಂಟ್ (ಯಾವ ಪೇಮೆಂಟ್ ಮಾಡಬೇಕಾಗಿಲ್ಲ — ₹0)</b>`
+                : `<b>✅ ಶುದ್ಧ ಮೊತ್ತ: <span id="net_refund_text_${o.id}" style="color:#1b5e20; font-size:1rem; font-weight:900;">₹${refundAmt}</span></b>`
+              }
+              ${isRefundSuccess ? `<div style="margin-top:4px;"><span class="status-pill-paid">✔ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್</span></div>` : ''}
             </div>
 
             <b>${o.productName}</b> (${isExchangeItem ? '🔁 ಎಕ್ಸ್ಚೇಂಜ್' : '↩️ ರಿಟರ್ನ್'})<br>
             ಗ್ರಾಹಕರು: ${o.customer ? o.customer.name : 'N/A'} (${o.customer ? o.customer.phone : ''})<br>
             <b>ಗ್ರಾಹಕರ UPI ID:</b> ${custUpi || 'ನಮೂದಿಸಿಲ್ಲ'}<br>
 
-            <div style="background:#fff3e0; border:1px solid #ffcc80; border-radius:6px; padding:8px; margin:6px 0; font-size:0.8rem;">
-              <b>🧮 ಎಕ್ಸ್ಚೇಂಜ್ / ರಿಟರ್ನ್ ಶುದ್ಧ ಮೊತ್ತ ಲೆಕ್ಕಾಚಾರ:</b><br>
-              • ಮೊದಲು ಕೊಟ್ಟ ಮೊತ್ತ: ₹${prevPaidAmt}<br>
-              ${isExchangeItem ? `• ಈಗಿನ ಎಕ್ಸ್ಚೇಂಜ್ ವಸ್ತುವಿನ ಮೊತ್ತ: ₹${currentItemAmt} (ಮೊದಲ ಮೊತ್ತದಿಂದ ಮೈನಸ್: ₹${Math.max(0, prevPaidAmt - currentItemAmt)})<br>` : ''}
-              <div style="display:flex; align-items:center; gap:6px; margin:4px 0;">
-                <label style="font-weight:bold; color:#e65100;">ರಿಟರ್ನ್ / ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಮೈನಸ್ (₹):</label>
-                <input type="number" id="ret_charge_${o.id}" value="${retCharge}" style="width:70px; padding:3px; text-align:center; font-weight:bold; border:1px solid #e65100; border-radius:4px;" min="0" oninput="recalcReturnRow('${o.id}', ${rawDiff})">
-                <button class="btn btn-warning" style="padding:3px 7px; font-size:0.72rem;" onclick="saveOrderReturnCharge('${o.id}', ${rawDiff})">💾 ಸೇವ್</button>
+            ${!isExchangeItem ? `
+              <div style="background:#fff3e0; border:1px solid #ffcc80; border-radius:6px; padding:8px; margin:6px 0; font-size:0.8rem;">
+                <b>🧮 ರಿಟರ್ನ್ ಶುದ್ಧ ಮೊತ್ತ ಲೆಕ್ಕಾಚಾರ:</b><br>
+                • ಮೊದಲು ಕೊಟ್ಟ ಮೊತ್ತ: ₹${prevPaidAmt}<br>
+                <div style="display:flex; align-items:center; gap:6px; margin:4px 0;">
+                  <label style="font-weight:bold; color:#e65100;">ರಿಟರ್ನ್ / ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಮೈನಸ್ (₹):</label>
+                  <input type="number" id="ret_charge_${o.id}" value="${retCharge}" style="width:70px; padding:3px; text-align:center; font-weight:bold; border:1px solid #e65100; border-radius:4px;" min="0" oninput="recalcReturnRow('${o.id}', ${rawDiff})">
+                  <button class="btn btn-warning" style="padding:3px 7px; font-size:0.72rem;" onclick="saveOrderReturnCharge('${o.id}', ${rawDiff})">💾 ಸೇವ್</button>
+                </div>
+                • ಹಿಂದಕ್ಕೆ ಕೊಡಬೇಕಾದ ಶುದ್ಧ ಮೊತ್ತ: <b id="net_refund_sub_${o.id}" style="color:#2e7d32; font-size:0.95rem;">₹${refundAmt}</b>
               </div>
-              • ಹಿಂದಕ್ಕೆ ಕೊಡಬೇಕಾದ ಶುದ್ಧ ಮೊತ್ತ: <b id="net_refund_sub_${o.id}" style="color:#2e7d32; font-size:0.95rem;">₹${refundAmt}</b>
-            </div>
+            ` : `<div style="background:#e1f5fe; border:1px solid #81d4fa; border-radius:6px; padding:7px; margin:6px 0; font-size:0.78rem; color:#01579b;"><b>🔁 ಎಕ್ಸ್ಚೇಂಜ್:</b> ಈ ವಸ್ತುವಿಗೆ ಯಾವುದೇ ಪೇಮೆಂಟ್ ಮಾಡೋದು ಬೇಕಾಗಿಲ್ಲ — <b>ಝೀರೋ ಪೇಮೆಂಟ್ (₹0)</b>.</div>`}
 
             ${qrPhoto
               ? `<div style="margin:6px 0; text-align:center;">
-                   <div style="font-size:0.75rem; font-weight:700; color:#1565c0; margin-bottom:3px;">📱 ಗ್ರಾಹಕರ ಕ್ಯೂಆರ್ ಕೋಡ್ (ಪೇಮೆಂಟ್ ಮಾಡಲು):</div>
-                   <img src="${qrPhoto}" style="max-width:130px; max-height:130px; object-fit:contain; border:1.5px solid #1976d2; border-radius:6px; background:#fff; cursor:pointer;" onclick="openImageModal('${qrPhoto}', 'ಗ್ರಾಹಕರ QR ಕೋಡ್ (Full View)')">
+                   <div style="font-size:0.75rem; font-weight:700; color:#1565c0; margin-bottom:3px;">📱 ಗ್ರಾಹಕರ ಕ್ಯೂಆರ್ ಕೋಡ್:</div>
+                   <img src="${qrPhoto}" style="max-width:130px; max-height:130px; object-fit:contain; border:1.5px solid #1976d2; border-radius:6px; background:#fff; cursor:pointer;" onclick="openImageModal('${qrPhoto}', 'ಗ್ರಾಹಕರ QR ಕೋಡ್')">
                  </div>`
               : '<div style="font-size:0.74rem; color:#d32f2f; margin:4px 0;">❌ ಗ್ರಾಹಕರ QR ಕೋಡ್ ಲಭ್ಯವಿಲ್ಲ</div>'
             }
 
-            <div style="margin-top:8px;">
-              ${custUpi ? `<a id="upi_pay_btn_${o.id}" href="${upiPayLink}" class="btn btn-success" style="width:100%; text-decoration:none; text-align:center; padding:8px;">📲 ನೇರವಾಗಿ UPI ಗೆ ಹಣ ಕಳುಹಿಸಿ (Pay ₹${refundAmt})</a>` : '<span style="color:red; font-size:0.75rem;">ಗ್ರಾಹಕರು UPI ID ನೀಡಲಿಲ್ಲ</span>'}
+            <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+              ${custUpi ? `<a id="upi_pay_btn_${o.id}" href="${upiPayLink}" class="btn btn-primary" style="width:100%; text-decoration:none; text-align:center; padding:8px;">📲 UPI ಪೇಮೆಂಟ್ (UPI: ${custUpi})</a>` : ''}
+              <button class="btn btn-success" style="width:100%; padding:8px;" onclick="markReturnPaymentSuccess('${o.id}')">💳 ಪೇಮೆಂಟ್ ಬಟನ್ — ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್</button>
             </div>
 
             <div style="margin-top:8px; text-align:right;">
@@ -1355,6 +1384,18 @@
           </div>
         `;
       }).join('');
+    }
+
+    async function markReturnPaymentSuccess(orderDocId) {
+      try {
+        await window.updateDoc(window.doc(window.db, "orders", orderDocId), {
+          refundPaymentSuccess: true,
+          returnPaymentStatus: 'SUCCESS',
+          netRefundAmount: 0,
+          refundPaidAt: window.serverTimestamp()
+        });
+        alert("✅ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್! ಗ್ರಾಹಕರಿಗೂ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ ಎಂದು ತೋರಿಸುತ್ತದೆ.");
+      } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
     function recalcReturnRow(orderDocId, rawDiffAmt) {
@@ -1371,7 +1412,6 @@
         const urlObj = new URL(payBtn.href);
         urlObj.searchParams.set('am', String(netRefund));
         payBtn.href = urlObj.toString();
-        payBtn.innerText = `📲 ನೇರವಾಗಿ UPI ಗೆ ಹಣ ಕಳುಹಿಸಿ (Pay ₹${netRefund})`;
       }
     }
 
@@ -1388,7 +1428,7 @@
           returnDeliveryCharge: retVal,
           netRefundAmount: netRefund
         });
-        alert(`✅ ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಚಾರ್ಜ್ ₹${retVal} ಸೇವ್ ಆಗಿದೆ. ಗ್ರಾಹಕರಿಗೆ ₹${netRefund} ರೀಫಂಡ್ ಮೊತ್ತ ನಿಗದಿಯಾಗಿದೆ.`);
+        alert(`✅ ರಿಟರ್ನ್ ಚಾರ್ಜ್ ₹${retVal} ಸೇವ್ ಆಗಿದೆ. ಶುದ್ಧ ಮೊತ್ತ: ₹${netRefund}.`);
       } catch(e) { alert("ದೋಷ: " + e.message); }
     }
 
