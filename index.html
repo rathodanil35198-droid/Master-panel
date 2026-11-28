@@ -99,7 +99,7 @@
 
     .search-input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 12px; font-size: 0.85rem; }
     .card-box { background: #fafafa; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.82rem; }
-    .card-box.compact-old-order { padding: 7px 9px; font-size: 0.74rem; background: #f1f3f5; opacity: 0.92; }
+    .card-box.compact-old-order { padding: 7px 9px; font-size: 0.74rem; background: #f1f3f5; opacity: 0.94; }
     .btn { padding: 6px 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; color: white; font-size: 0.75rem; text-decoration: none; display: inline-block; text-align: center; }
     .btn-danger { background: var(--danger); }
     .btn-success { background: var(--success); }
@@ -200,7 +200,7 @@
 
     <!-- TAB 0: LIVE DUAL ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS -->
     <div id="ordersTab">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ)</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ / ಡೆಲಿವರಿ ಆರ್ಡರ್ ಕೆಳಗೆ — 15 ದಿನ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</h3>
       <div id="masterDeliveryChargeSummary" style="background:#e8f5e9; border:1px solid #81c784; border-radius:8px; padding:8px; margin-bottom:10px; font-size:0.8rem;"></div>
 
       <!-- ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಹೋಗುವ ಆರ್ಡರ್‌ಗಳ ನೇರ ಲೈವ್ ಕ್ಯೂ -->
@@ -226,9 +226,9 @@
       <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📢 ಮೇಲ್ಭಾಗದ ಜಾಹೀರಾತು ಬ್ಯಾನರ್‌ಗಳು (1200x600 & 4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID)</h3>
       <div class="card-box" style="background:#e8f4fd;">
         <b>ಹೊಸ ಜಾಹೀರಾತು ಫೋಟೋ ಸೇರಿಸಿ (4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID ಕಡ್ಡಾಯ):</b>
-        <input type="text" id="bannerShopIdInput" maxlength="4" pattern="\d{4}" placeholder="4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID ಹಾಕಿ (ಉದಾ: 3462)" style="width:100%; padding:8px; margin:6px 0; border:1px solid #1976d2; border-radius:4px; font-weight:bold;">
+        <input type="text" id="bannerShopIdInput" inputmode="numeric" maxlength="4" placeholder="4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID ಹಾಕಿ (ಉದಾ: 3462)" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)" style="width:100%; padding:8px; margin:6px 0; border:1px solid #1976d2; border-radius:4px; font-weight:bold;">
         <input type="file" id="bannerFileInput" accept="image/*" style="width:100%; margin-bottom:8px;">
-        <button class="btn btn-success" style="width:100%; padding:8px;" onclick="uploadBannerImage()">➕ ಆಪ್‌ಗೆ ಜಾಹೀರಾತು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ</button>
+        <button id="uploadBannerBtn" class="btn btn-success" style="width:100%; padding:8px;" onclick="uploadBannerImage()">➕ ಆಪ್‌ಗೆ ಜಾಹೀರಾತು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ</button>
       </div>
       <div id="bannersListContainer"></div>
     </div>
@@ -267,6 +267,7 @@
     let allWithdrawals = [];
     let deferredPrompt = null;
     let defaultReturnDeliveryCharge = 50;
+    const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
 
@@ -383,7 +384,6 @@
       );
     }
 
-    // ಪ್ರತಿ ಆರ್ಡರ್‌ಗೆ ಸೇರಿಸಿದ ₹100 ಡೆಲಿವರಿ/ಆಪ್ ಚಾರ್ಜ್ (ಅಂಗಡಿ ವಸ್ತುವಿನ ಬೆಲೆಯಿಂದ ಹೊರತಾದ ಮೊತ್ತ)
     function getOrderDeliveryCharge(order) {
       if (order.deliveryCharge !== undefined && order.deliveryCharge !== null && !isNaN(Number(order.deliveryCharge)) && Number(order.deliveryCharge) > 0) {
         return Number(order.deliveryCharge);
@@ -416,19 +416,39 @@
     }
 
     function getOrderTimeMs(o) {
-      if (typeof o.timestamp === 'number') return o.timestamp;
+      if (typeof o.timestamp === 'number' && o.timestamp > 0) return o.timestamp;
       if (o.timestamp && typeof o.timestamp.toMillis === 'function') return o.timestamp.toMillis();
-      if (typeof o.dispatchedToLocalAt === 'number') return o.dispatchedToLocalAt;
+      if (typeof o.createdAtMs === 'number' && o.createdAtMs > 0) return o.createdAtMs;
+      if (typeof o.dispatchedToLocalAt === 'number' && o.dispatchedToLocalAt > 0) return o.dispatchedToLocalAt;
       if (o.updatedAt && typeof o.updatedAt.toMillis === 'function') return o.updatedAt.toMillis();
       return 0;
+    }
+
+    function getOrderCompletedOrCreatedMs(o) {
+      if (o.completedAt && typeof o.completedAt.toMillis === 'function') return o.completedAt.toMillis();
+      if (typeof o.completedAtMs === 'number' && o.completedAtMs > 0) return o.completedAtMs;
+      return getOrderTimeMs(o);
+    }
+
+    // 15 ದಿನಗಳ ನಂತರ ಆಟೋಮೆಟಿಕ್ ಡಿಲೀಟ್ ಚೆಕ್
+    async function autoCleanupExpiredOrders(ordersList) {
+      const now = Date.now();
+      for (const o of ordersList) {
+        const refMs = getOrderCompletedOrCreatedMs(o);
+        if (refMs > 0 && (now - refMs) >= FIFTEEN_DAYS_MS) {
+          try {
+            await window.deleteDoc(window.doc(window.db, "orders", o.id));
+          } catch (e) { console.log("Auto delete error:", e); }
+        }
+      }
     }
 
     // ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ ಆದ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ ಹೋಗುವ ಸಾರ್ಟಿಂಗ್
     function sortOrdersNewTopDeliveredBottom(a, b) {
       const aDone = isOrderDelivered(a) ? 1 : 0;
       const bDone = isOrderDelivered(b) ? 1 : 0;
-      if (aDone !== bDone) return aDone - bDone; // ಡೆಲಿವರಿ ಆಗದ ಹೊಸ ಆರ್ಡರ್‌ಗಳು ಮೇಲೆ (0), ಡೆಲಿವರಿ ಆದವು ಕೆಳಗೆ (1)
-      return getOrderTimeMs(b) - getOrderTimeMs(a); // ನಂತರ ಹೊಸದರಿಂದ ಹಳೆಯದಕ್ಕೆ
+      if (aDone !== bDone) return aDone - bDone;
+      return getOrderTimeMs(b) - getOrderTimeMs(a);
     }
 
     function normalizeRegionText(val) {
@@ -479,6 +499,7 @@
       window.onSnapshot(window.collection(window.db, "orders"), (snap) => {
         allOrders = [];
         snap.forEach(d => allOrders.push({ id: d.id, ...d.data() }));
+        autoCleanupExpiredOrders(allOrders);
         allOrders.sort(sortOrdersNewTopDeliveredBottom);
         processDataViews();
       });
@@ -557,7 +578,7 @@
       }).join('');
     }
 
-    // --- TAB 0: LIVE ORDERS (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ ಆದ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ) ---
+    // --- TAB 0: LIVE ORDERS (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ ಆದ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ + ಡಿಲೀಟ್ ಬಟನ್) ---
     function renderOrders(list) {
       const container = document.getElementById('ordersListContainer');
       const summaryBox = document.getElementById('masterDeliveryChargeSummary');
@@ -600,6 +621,7 @@
       container.innerHTML = sortedList.map((o, idx) => {
         const isFinalSuccess = isOrderDelivered(o);
         const isNewestOrder = !isFinalSuccess && idx === 0;
+        const isOldOrDelivered = isFinalSuccess || !isNewestOrder;
         let status = o.status || 'CONFIRMED';
         let upiTxn = o.upiTransactionId || '';
         let proofPhoto = o.paymentProofPhoto || '';
@@ -624,10 +646,14 @@
         let isFakeOrDuplicate = isDuplicateUtr || isDuplicateProof;
 
         let orderHeaderBadge = isFinalSuccess
-          ? `<div style="background:#cfd8dc; color:#263238; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">✔ ಡೆಲಿವರಿ ಆಗಿರುವ ಆರ್ಡರ್ (ಕೆಳಗೆ)</div>`
+          ? `<div style="background:#cfd8dc; color:#263238; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">✔ ಡೆಲಿವರಿ ಆಗಿರುವ ಆರ್ಡರ್ (ಕೆಳಗೆ — 15 ದಿನದ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</div>`
           : (isNewestOrder
               ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ (ಮೇಲೆ)</div>`
               : `<div style="background:#e0e0e0; color:#424242; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">🕒 ಹಳೆಯ ಆರ್ಡರ್</div>`);
+
+        let oldOrderDeleteBtn = isOldOrDelivered
+          ? `<button class="btn btn-danger" style="padding:3px 8px; font-size:0.7rem;" onclick="deleteRecord('orders', '${o.id}', 'ಹಳೆಯ / ಡೆಲಿವರಿ ಆರ್ಡರ್')">🗑️ ಡಿಲೀಟ್</button>`
+          : '';
 
         let modeLabelBadge = deliveryMode === 'DTDC'
           ? `<span class="mode-badge-dtdc">📦 DTDC ಕೊರಿಯರ್ ಆರ್ಡರ್</span>`
@@ -731,12 +757,15 @@
         }
 
         return `
-          <div class="card-box ${(isFinalSuccess || !isNewestOrder) ? 'compact-old-order' : ''}" style="border-left:4px solid ${isFakeOrDuplicate ? '#d32f2f' : (isFinalSuccess ? '#607d8b' : (isNewestOrder ? 'var(--success)' : '#90a4ae'))};">
+          <div class="card-box ${isOldOrDelivered ? 'compact-old-order' : ''}" style="border-left:4px solid ${isFakeOrDuplicate ? '#d32f2f' : (isFinalSuccess ? '#607d8b' : (isNewestOrder ? 'var(--success)' : '#90a4ae'))};">
             ${orderHeaderBadge}
-            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px;">
-              ${modeLabelBadge}
-              ${paymentStatusBadge}
-              ${isFinalSuccess ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</span>` : ''}
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:5px;">
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                ${modeLabelBadge}
+                ${paymentStatusBadge}
+                ${isFinalSuccess ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಆಗಿದೆ</span>` : ''}
+              </div>
+              ${oldOrderDeleteBtn}
             </div>
             <b>ಆರ್ಡರ್ ID: ${o.orderId || o.id}</b><br>
             <b>ವಸ್ತು:</b> ${o.productName} - ವಸ್ತುವಿನ ಬೆಲೆ: <b>₹${itemOnlyPrice}</b> | ಡೆಲಿವರಿ ಚಾರ್ಜ್: ₹${orderDelCharge} (ಒಟ್ಟು: ₹${o.totalPrice || (itemOnlyPrice + orderDelCharge)})<br>
@@ -869,6 +898,7 @@
           delivered: true,
           status: 'DELIVERED',
           paymentStatus: 'SUCCESS',
+          completedAtMs: Date.now(),
           completedAt: window.serverTimestamp()
         });
         alert("🎉 ಡೆಲಿವರಿ ಆಗಿದೆ ಎಂದು ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
@@ -904,7 +934,7 @@
       }
     }
 
-    // --- TAB 1: SHOP OWNERS (ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ, ₹100 / ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ, ರಿಟರ್ನ್ ಮೈನಸ್ & ಕಮಿಷನ್ ಕಟ್) ---
+    // --- TAB 1: SHOP OWNERS (ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ, ರಿಟರ್ನ್ ಮೈನಸ್ & ಕಮಿಷನ್ ಕಟ್; ಪೇಮೆಂಟ್ ಮಾಡಿದರೆ 0, ಹೊಸ ಡೆಲಿವರಿ ಬಂದರೆ ಮತ್ತೆ ಜಮಾ) ---
     function renderShops(list) {
       const container = document.getElementById('shopsListContainer');
       if (list.length === 0) {
@@ -915,7 +945,6 @@
       container.innerHTML = list.map(s => {
         let commRate = s.commissionPercent !== undefined ? Number(s.commissionPercent) : 0;
 
-        // ಡೆಲಿವರಿ ಆಗಿರುವ (ಮತ್ತು ರಿಟರ್ನ್ ಆಗದ) ಆರ್ಡರ್‌ಗಳ ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ
         let deliveredShopOrders = allOrders.filter(o =>
           String(o.shopId) === String(s.id) &&
           isOrderDelivered(o) &&
@@ -925,7 +954,6 @@
 
         let rawItemSales = deliveredShopOrders.reduce((acc, curr) => acc + getOrderItemOnlyPrice(curr), 0);
 
-        // ರಿಟರ್ನ್ ಆದ ವಸ್ತುಗಳ ಬೆಲೆ ಮೈನಸ್
         let returnOrders = allOrders.filter(o =>
           String(o.shopId) === String(s.id) &&
           isOrderReturned(o)
@@ -934,10 +962,14 @@
 
         let effectiveItemPrice = Math.max(0, rawItemSales - totalReturned);
         let commissionCutAmount = Math.round(effectiveItemPrice * (commRate / 100));
-        let calculatedNetPayable = Math.max(0, effectiveItemPrice - commissionCutAmount);
+        let grossPayable = Math.max(0, effectiveItemPrice - commissionCutAmount);
 
-        let isShopPaid = s.shopPaymentSettled === true || s.paymentStatus === 'SUCCESS';
-        let netPayable = isShopPaid ? 0 : calculatedNetPayable;
+        let settledAmount = Number(s.settledShopAmount || 0);
+        let netPayable = s.shopPaymentSettled === true
+          ? Math.max(0, grossPayable - settledAmount)
+          : grossPayable;
+
+        let isShopPaid = netPayable === 0 && grossPayable > 0 && s.shopPaymentSettled === true;
 
         let qrBtnHtml = '';
         if (s.qrPhoto && s.qrPhoto.length > 50) {
@@ -965,7 +997,7 @@
             </div>
 
             <div style="background:#e8f4fd; padding:8px; border-radius:6px; font-size:0.8rem; margin-bottom:8px;">
-              <b>📊 ವಸ್ತುವಿನ ಬೆಲೆ & ಕಮಿಷನ್ ಲೆಕ್ಕಾಚಾರ (₹100 ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ):</b><br>
+              <b>📊 ವಸ್ತುವಿನ ಬೆಲೆ & ಕಮಿಷನ್ ಲೆಕ್ಕಾಚಾರ:</b><br>
               • ಡೆಲಿವರಿ ಆದ ವಸ್ತುಗಳ ಬೆಲೆ: <b>₹${rawItemSales}</b> | ರಿಟರ್ನ್ ಮೈನಸ್: <b style="color:#d32f2f;">-₹${totalReturned}</b><br>
               • ಶುದ್ಧ ವಸ್ತುವಿನ ಮೊತ್ತ: <b>₹${effectiveItemPrice}</b><br>
 
@@ -980,7 +1012,7 @@
             </div>
 
             <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-              <button class="btn btn-warning" style="flex:1;" onclick="payShopOwnerNow('${s.docId}', '${s.shopName}', ${netPayable})">💳 ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${netPayable})</button>
+              <button class="btn btn-warning" style="flex:1;" onclick="payShopOwnerNow('${s.docId}', '${s.shopName}', ${grossPayable})">💳 ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${netPayable})</button>
               ${qrBtnHtml}
             </div>
 
@@ -998,12 +1030,13 @@
       }).join('');
     }
 
-    async function payShopOwnerNow(docId, shopName, amount) {
+    async function payShopOwnerNow(docId, shopName, grossAmount) {
       try {
         await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
           shopPaymentSettled: true,
+          settledShopAmount: Number(grossAmount || 0),
           paymentStatus: 'SUCCESS',
-          lastPaidAmount: Number(amount || 0),
+          lastPaidAmount: Number(grossAmount || 0),
           paidAt: window.serverTimestamp()
         });
         alert(`✅ ${shopName} ಅವರಿಗೆ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿದೆ! ಈಗ ಮೊತ್ತ ₹0 ಆಗಿದೆ.`);
@@ -1020,7 +1053,8 @@
       try {
         await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
           commissionPercent: percent,
-          shopPaymentSettled: false
+          shopPaymentSettled: false,
+          settledShopAmount: 0
         });
         alert("✅ ಕಮಿಷನ್ ಶೇಕಡವಾರು ಸೇವ್ ಮಾಡಲಾಗಿದೆ!");
       } catch(e) { alert("ದೋಷ: " + e.message); }
@@ -1035,10 +1069,38 @@
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    // --- TAB 2: ADVERTISEMENT BANNERS (4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID + ಫೋಟೋ ಕ್ಲಿಕ್ ಮಾಡಿದರೆ ಅಂಗಡಿ ಓಪನ್) ---
+    // --- TAB 2: ADVERTISEMENT BANNERS (4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID + ಫೋಟೋ ಕಂಪ್ರೆಸ್ ಮಾಡಿ ಅಪ್‌ಲೋಡ್) ---
+    function compressBannerDataUrl(file, maxWidth = 1200, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = new Image();
+          img.onload = function() {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function uploadBannerImage() {
-      const shopIdInput = (document.getElementById('bannerShopIdInput').value || '').trim();
+      const shopIdInput = (document.getElementById('bannerShopIdInput').value || '').replace(/\D/g, '').trim();
       const fileInput = document.getElementById('bannerFileInput').files[0];
+      const btn = document.getElementById('uploadBannerBtn');
 
       if (!/^\d{4}$/.test(shopIdInput)) {
         alert("ದಯವಿಟ್ಟು ಸರಿಯಾದ 4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID ನಮೂದಿಸಿ (ಉದಾ: 3462).");
@@ -1049,11 +1111,21 @@
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = async function(e) {
-        await saveBannerToFirestore(e.target.result, shopIdInput);
-      };
-      reader.readAsDataURL(fileInput);
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerText = "⏳ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ...";
+        }
+        const compressedUrl = await compressBannerDataUrl(fileInput, 1200, 0.72);
+        await saveBannerToFirestore(compressedUrl, shopIdInput);
+      } catch (e) {
+        alert("ಅಪ್‌ಲೋಡ್ ದೋಷ: " + e.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = "➕ ಆಪ್‌ಗೆ ಜಾಹೀರಾತು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ";
+        }
+      }
     }
 
     async function saveBannerToFirestore(url, shopId4Digit) {
@@ -1187,7 +1259,7 @@
       });
     }
 
-    // --- TAB 4: DELIVERY BOYS (ಡೆಲಿವರಿ ಆದ ತಕ್ಷಣ ಪೇಮೆಂಟ್ ಜಮಾ & ರಿಟರ್ನ್ ಮೈನಸ್) ---
+    // --- TAB 4: DELIVERY BOYS (ಡೆಲಿವರಿ ಆದ ತಕ್ಷಣ ಪೇಮೆಂಟ್ ಜಮಾ & ರಿಟರ್ನ್ ಮೈನಸ್; ಪೇಮೆಂಟ್ ಮಾಡಿದರೆ 0, ಹೊಸ ಡೆಲಿವರಿ ಬಂದರೆ ಮತ್ತೆ ಜಮಾ) ---
     function renderDeliveryBoys(list) {
       const container = document.getElementById('deliveryListContainer');
       if (list.length === 0) {
@@ -1219,10 +1291,14 @@
         ).length;
 
         let netDeliveries = Math.max(0, deliveredCount - returnedCount);
-        let calculatedEarnings = netDeliveries * perDeliveryCharge;
+        let grossEarnings = netDeliveries * perDeliveryCharge;
 
-        let isDelPaid = dbBoy.paymentStatus === 'SUCCESS' || dbBoy.isPaid === true;
-        let displayEarnings = isDelPaid ? 0 : calculatedEarnings;
+        let settledBoyAmt = Number(dbBoy.settledDeliveryAmount || 0);
+        let displayEarnings = dbBoy.isPaid === true
+          ? Math.max(0, grossEarnings - settledBoyAmt)
+          : grossEarnings;
+
+        let isDelPaid = displayEarnings === 0 && grossEarnings > 0 && dbBoy.isPaid === true;
 
         const selfieSrc = dbBoy.selfiePhoto || dbBoy.photo || '';
         const frontSrc = dbBoy.aadhaarFront || '';
@@ -1270,7 +1346,7 @@
             </div>
 
             <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-              <button class="btn btn-success" style="flex:1;" onclick="markDeliveryBoyPaid('${dbBoy.docId}', '${dbBoy.name}', ${displayEarnings})">
+              <button class="btn btn-success" style="flex:1;" onclick="markDeliveryBoyPaid('${dbBoy.docId}', '${dbBoy.name}', ${grossEarnings})">
                 ✔ ಪೇಮೆಂಟ್ ಮಾಡಿ (₹${displayEarnings})
               </button>
               ${qrSrc ? `<button class="btn btn-danger" style="padding:6px 8px;" onclick="deleteDeliveryBoyQr('${dbBoy.docId}')">🗑️ QR ಡಿಲೀಟ್</button>` : ''}
@@ -1296,12 +1372,13 @@
       }
     }
 
-    async function markDeliveryBoyPaid(docId, boyName, paidAmt) {
+    async function markDeliveryBoyPaid(docId, boyName, grossAmt) {
       try {
         await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
           isPaid: true,
+          settledDeliveryAmount: Number(grossAmt || 0),
           paymentStatus: 'SUCCESS',
-          lastPaidAmount: Number(paidAmt || 0),
+          lastPaidAmount: Number(grossAmt || 0),
           paidAt: window.serverTimestamp()
         });
         alert(`✅ ${boyName} — ಡೆಲಿವರಿ ಬಾಯ್ ಪೇಮೆಂಟ್ ಆಗಿದೆ! ಈಗ ಮೊತ್ತ ₹0 ಆಗಿದೆ.`);
@@ -1319,6 +1396,7 @@
         await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
           deliveryChargePerOrder: chargeVal,
           isPaid: false,
+          settledDeliveryAmount: 0,
           paymentStatus: 'PENDING'
         });
         alert(`✅ ಪ್ರತಿ ಡೆಲಿವರಿಗೆ ₹${chargeVal} ಚಾರ್ಜ್ ಸೇವ್ ಆಗಿದೆ!`);
