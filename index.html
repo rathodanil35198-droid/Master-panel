@@ -271,6 +271,12 @@
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
 
+    // DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ URL ಜನರೇಟರ್
+    function getDtdcTrackingUrl(awbNumber) {
+      const cleanAwb = encodeURIComponent(String(awbNumber || '').trim());
+      return `https://www.dtdc.in/tracking.asp?strCnno=${cleanAwb}`;
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -396,7 +402,6 @@
       return 0;
     }
 
-    // ಅಂಗಡಿ ಮಾಲೀಕರು ಹಾಕಿದ ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ (ಸೇರಿಸಿದ ₹100 / ಡೆಲಿವರಿ ಚಾರ್ಜ್ ಹೊರತುಪಡಿಸಿ)
     function getOrderItemOnlyPrice(order) {
       if (order.basePrice !== undefined && order.basePrice !== null && Number(order.basePrice) > 0) {
         return Number(order.basePrice);
@@ -430,7 +435,6 @@
       return getOrderTimeMs(o);
     }
 
-    // 15 ದಿನಗಳ ನಂತರ ಆಟೋಮೆಟಿಕ್ ಡಿಲೀಟ್ ಚೆಕ್
     async function autoCleanupExpiredOrders(ordersList) {
       const now = Date.now();
       for (const o of ordersList) {
@@ -443,7 +447,6 @@
       }
     }
 
-    // ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ ಆದ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ ಹೋಗುವ ಸಾರ್ಟಿಂಗ್
     function sortOrdersNewTopDeliveredBottom(a, b) {
       const aDone = isOrderDelivered(a) ? 1 : 0;
       const bDone = isOrderDelivered(b) ? 1 : 0;
@@ -578,7 +581,7 @@
       }).join('');
     }
 
-    // --- TAB 0: LIVE ORDERS (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಡೆಲಿವರಿ ಆದ / ಹಳೆಯ ಆರ್ಡರ್ ಕೆಳಗೆ + ಡಿಲೀಟ್ ಬಟನ್) ---
+    // --- TAB 0: LIVE ORDERS ---
     function renderOrders(list) {
       const container = document.getElementById('ordersListContainer');
       const summaryBox = document.getElementById('masterDeliveryChargeSummary');
@@ -713,6 +716,15 @@
           let shopQr = (allShops.find(s => String(s.id) === String(o.shopId))?.qrPhoto) || MASTER_PAYMENT_QR;
           let shopUpi = (allShops.find(s => String(s.id) === String(o.shopId))?.upiId) || MASTER_PAYMENT_UPI;
 
+          // ಹೊಸದಾಗಿ ಸೇರಿಸಿದ DTDC ನೇರ ಲೈವ್ ಟ್ರ್ಯಾಕ್ ಬಟನ್
+          let dtdcLiveTrackBtnHtml = dtdcAwb
+            ? `<div style="margin-top:6px;">
+                 <a href="${getDtdcTrackingUrl(dtdcAwb)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%; padding:8px; font-size:0.8rem; background:#0d47a1;">
+                   📍 DTDC ಲೈವ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ (AWB: ${dtdcAwb})
+                 </a>
+               </div>`
+            : `<div style="margin-top:4px; font-size:0.72rem; color:#666;">AWB ನಂಬರ್ ಹಾಕಿ "ಸೇವ್" ಒತ್ತಿದರೆ ನೇರ DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಓಪನ್ ಆಗುತ್ತದೆ.</div>`;
+
           shippingActionHtml = `
             <div style="background:#fff3e0; border:1px solid #ffb74d; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem;">
               <b>📦 DTDC ಕೊರಿಯರ್ ವಿವರ & OTP:</b><br>
@@ -730,6 +742,8 @@
                 <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC AWB ನಂಬರ್" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
                 <button class="btn btn-success" style="padding:6px 10px;" onclick="saveDtdcAwb('${o.id}')">💾 ಸೇವ್</button>
               </div>
+
+              ${dtdcLiveTrackBtnHtml}
 
               <div style="margin-top:7px; padding-top:6px; border-top:1px solid #ffe0b2;">
                 ${!isDtdcCompleted
@@ -905,6 +919,7 @@
       } catch(e) { alert("Error: " + e.message); }
     }
 
+    // AWB ನಂಬರ್ ಸೇವ್ ಮಾಡಿ ನೇರವಾಗಿ DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್ ಓಪನ್ ಮಾಡುವ ಫಂಕ್ಷನ್
     async function saveDtdcAwb(orderId) {
       let awbInput = document.getElementById(`awb_${orderId}`).value.trim();
       if (!awbInput) {
@@ -912,12 +927,15 @@
         return;
       }
       try {
+        const trackUrl = getDtdcTrackingUrl(awbInput);
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           dtdcAwbNumber: awbInput,
+          dtdcTrackingUrl: trackUrl,
           status: 'SHIPPED_DTDC',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ DTDC AWB ನಂಬರ್ ಸೇವ್ ಆಯಿತು!");
+        alert("✅ DTDC AWB ನಂಬರ್ ಸೇವ್ ಆಯಿತು! ಈಗ DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಪೇಜ್ ಓಪನ್ ಆಗುತ್ತಿದೆ...");
+        window.open(trackUrl, '_blank', 'noopener,noreferrer');
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -934,7 +952,7 @@
       }
     }
 
-    // --- TAB 1: SHOP OWNERS (ವಸ್ತುವಿನ ಬೆಲೆ ಮಾತ್ರ, ರಿಟರ್ನ್ ಮೈನಸ್ & ಕಮಿಷನ್ ಕಟ್; ಪೇಮೆಂಟ್ ಮಾಡಿದರೆ 0, ಹೊಸ ಡೆಲಿವರಿ ಬಂದರೆ ಮತ್ತೆ ಜಮಾ) ---
+    // --- TAB 1: SHOP OWNERS ---
     function renderShops(list) {
       const container = document.getElementById('shopsListContainer');
       if (list.length === 0) {
@@ -1069,7 +1087,7 @@
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    // --- TAB 2: ADVERTISEMENT BANNERS (4-ಡಿಜಿಟ್ ಅಂಗಡಿ ID + ಫೋಟೋ ಕಂಪ್ರೆಸ್ ಮಾಡಿ ಅಪ್‌ಲೋಡ್) ---
+    // --- TAB 2: ADVERTISEMENT BANNERS ---
     function compressBannerDataUrl(file, maxWidth = 1200, quality = 0.75) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1259,7 +1277,7 @@
       });
     }
 
-    // --- TAB 4: DELIVERY BOYS (ಡೆಲಿವರಿ ಆದ ತಕ್ಷಣ ಪೇಮೆಂಟ್ ಜಮಾ & ರಿಟರ್ನ್ ಮೈನಸ್; ಪೇಮೆಂಟ್ ಮಾಡಿದರೆ 0, ಹೊಸ ಡೆಲಿವರಿ ಬಂದರೆ ಮತ್ತೆ ಜಮಾ) ---
+    // --- TAB 4: DELIVERY BOYS ---
     function renderDeliveryBoys(list) {
       const container = document.getElementById('deliveryListContainer');
       if (list.length === 0) {
