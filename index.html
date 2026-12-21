@@ -204,7 +204,7 @@
       <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಆದ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ / ಡೆಲಿವರಿ ಆರ್ಡರ್ ಕೆಳಗೆ — 15 ದಿನ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</h3>
       <div id="masterDeliveryChargeSummary" style="background:#e8f5e9; border:1px solid #81c784; border-radius:8px; padding:8px; margin-bottom:10px; font-size:0.8rem;"></div>
 
-      <!-- ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಹೋಗುವ ಆರ್ಡರ್‌ಗಳ ನೇರ ಲೈವ್ ಕ್ಯೂ -->
+      <!-- ಮಾಸ್ಟರ್ ಕಡೆಯಿಂದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿದ ಆರ್ಡರ್‌ಗಳು ಮಾತ್ರ -->
       <div class="card-box" style="background:#e3f2fd; border-color:#90caf9; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
           <b>🛵 ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿದ ಆರ್ಡರ್‌ಗಳು (ತಾಲೂಕುವಾರು):</b>
@@ -272,7 +272,7 @@
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
 
-    // ಅಂಗಡಿ ಮಾಲೀಕರು ಕನ್ಫರ್ಮ್ ಮಾಡಿ "ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ" ಒತ್ತಿದ ನಂತರವೇ ಮಾಸ್ಟರ್ ಪ್ಯಾನೆಲ್‌ಗೆ ಬರಲು ಚೆಕ್
+    // 1) ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಮಾಡಿದ ನಂತರವೇ ಮಾಸ್ಟರ್ ಪ್ಯಾನೆಲ್‌ಗೆ ಬರುತ್ತದೆ
     function isOrderPackedByShop(order) {
       if (!order) return false;
       if (order.status === 'CANCELLED') return false;
@@ -285,10 +285,6 @@
         order.packed === true ||
         order.readyForMaster === true ||
         order.sentToMaster === true ||
-        order.sentToLocalDeliveryBoy === true ||
-        order.assignedToLocalDelivery === true ||
-        order.localDeliveryDispatched === true ||
-        Boolean(order.deliveryMode) ||
         st === 'PACKED' ||
         st === 'PACKING_CONFIRMED' ||
         st === 'PACKING_DONE' ||
@@ -306,11 +302,21 @@
       );
     }
 
+    // 2) ಮಾಸ್ಟರ್ ಕಡೆಯಿಂದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿದ ಆರ್ಡರ್‌ಗಳು ಮಾತ್ರ (ಉಲ್ಟಾ ಫ್ಲೋ ತಡೆದಿದೆ)
+    function isDispatchedToLocalByMaster(order) {
+      if (!order || order.status === 'CANCELLED') return false;
+      return Boolean(
+        order.masterDispatchedToLocal === true ||
+        order.sentToLocalDeliveryBoy === true ||
+        order.assignedToLocalDelivery === true ||
+        order.localDeliveryDispatched === true
+      );
+    }
+
     function getMasterVisibleOrders() {
       return allOrders.filter(o => isOrderPackedByShop(o));
     }
 
-    // DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ URL ಜನರೇಟರ್
     function getDtdcTrackingUrl(awbNumber) {
       const cleanAwb = encodeURIComponent(String(awbNumber || '').trim());
       return `https://www.dtdc.in/tracking.asp?strCnno=${cleanAwb}`;
@@ -322,12 +328,21 @@
       return digits.length === 10 ? `91${digits}` : digits;
     }
 
-    function buildDtdcWhatsAppUrl(phone, recipientLabel, orderId, productName, awbNumber) {
+    function buildCourierWhatsAppUrl(phone, recipientLabel, orderId, productName, awbNumber) {
       const waPhone = cleanPhoneForWhatsApp(phone);
       const trackUrl = getDtdcTrackingUrl(awbNumber);
-      const msg = `ನಮಸ್ಕಾರ ${recipientLabel}, ನಿಮ್ಮ ಆರ್ಡರ್ (${orderId} - ${productName}) ಅನ್ನು DTDC ಮುಖಾಂತರ ಕಳಿಸಲಾಗಿದೆ.\nಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್: ${awbNumber}\nಲೈವ್ ಟ್ರ್ಯಾಕ್ ಲಿಂಕ್: ${trackUrl}`;
+      const msg = `ನಮಸ್ಕಾರ ${recipientLabel}, ನಿಮ್ಮ ಆರ್ಡರ್ (${orderId} - ${productName}) ಅನ್ನು ಕೊರಿಯರ್ (DTDC) ಮುಖಾಂತರ ಕಳಿಸಲಾಗಿದೆ.\nಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್: ${awbNumber}\nಲೈವ್ ಟ್ರ್ಯಾಕ್ ಲಿಂಕ್: ${trackUrl}`;
       const encoded = encodeURIComponent(msg);
       return waPhone ? `https://wa.me/${waPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    }
+
+    function openWhatsAppBoth(custUrl, shopUrl) {
+      if (custUrl) window.open(custUrl, '_blank', 'noopener,noreferrer');
+      if (shopUrl) {
+        setTimeout(() => {
+          window.open(shopUrl, '_blank', 'noopener,noreferrer');
+        }, 700);
+      }
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -597,7 +612,7 @@
     }
 
     function getLocalStatusKannada(o) {
-      if (isOrderDelivered(o)) return 'ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್';
+      if (isOrderDelivered(o)) return 'ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್';
       const st = String(o.localDeliveryStatus || o.status || '').toUpperCase();
       if (st === 'SENT_TO_LOCAL_BOY' || st === 'PACKED' || st === 'READY_FOR_DISPATCH') return 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ';
       if (st === 'PICKED_UP' || st === 'OUT_FOR_DELIVERY') return 'ಡೆಲಿವರಿ ಬಾಯ್ ಪಿಕ್ ಮಾಡಿದ್ದಾರೆ';
@@ -614,8 +629,7 @@
         .filter(o => {
           if (!isOrderPackedByShop(o)) return false;
           if (o.status === 'CANCELLED') return false;
-          const sentToLocal = o.deliveryMode === 'LOCAL' || o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || Boolean(o.deliveryBoyId);
-          if (!sentToLocal) return false;
+          if (!isDispatchedToLocalByMaster(o)) return false;
           if (!filterVal) return true;
           const loc = getShopLocationInfo(o);
           const boyName = String(o.assignedDeliveryBoyName || o.deliveryBoyName || '').toLowerCase();
@@ -627,7 +641,7 @@
         .sort(sortOrdersNewTopDeliveredBottom);
 
       if (localOrders.length === 0) {
-        container.innerHTML = `<div style="color:#555; padding:4px;">ಯಾವುದೇ ಆರ್ಡರ್ ಇನ್ನೂ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ.</div>`;
+        container.innerHTML = `<div style="color:#555; padding:4px;">ಯಾವುದೇ ಆರ್ಡರ್ ಇನ್ನೂ ಮಾಸ್ಟರ್ ಕಡೆಯಿಂದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಿಲ್ಲ.</div>`;
         return;
       }
 
@@ -650,7 +664,7 @@
             <b>📦 ಆರ್ಡರ್: ${o.orderId || o.id}</b> — ${o.productName}<br>
             <b>📍 ತಾಲೂಕು:</b> <b>${loc.taluk || 'ನಮೂದಿಸಿಲ್ಲ'}</b> | <b>ಡೆಲಿವರಿ ಬಾಯ್:</b> <span style="color:#0d47a1; font-weight:800;">${targetBoys}</span><br>
             <b>🙋 ಡೆಲಿವರಿ ಸ್ವೀಕರಿಸುವವರು:</b> ಹೆಸರು: <b>${receiverName}</b> | ID: <b>${receiverId}</b> | ಮೊಬೈಲ್: <b>${receiverPhone}</b><br>
-            <b>ಸ್ಥಿತಿ:</b> ${isDeliveredDone ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್</span>` : `<b>${statusKn}</b>`}
+            <b>ಸ್ಥಿತಿ:</b> ${isDeliveredDone ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್</span>` : `<b>${statusKn}</b>`}
           </div>
         `;
       }).join('');
@@ -711,7 +725,7 @@
         let orderDelCharge = getOrderDeliveryCharge(o);
         let dtdcOtp = o.dtdcOtp || o.pickupOtp || o.deliveryOtp || String(1000 + ((Math.abs((o.orderId || o.id || '').split('').reduce((a,c)=>a+c.charCodeAt(0),0))) % 8999));
         let isDtdcCompleted = Boolean(o.dtdcCompleted === true || o.status === 'DTDC_COMPLETED' || isFinalSuccess);
-        let alreadySentToLocal = Boolean(o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || o.localDeliveryDispatched === true);
+        let alreadySentToLocal = isDispatchedToLocalByMaster(o);
 
         const locInfo = getShopLocationInfo(o);
         const matchingBoys = findLocalDeliveryBoysForLocation(locInfo.taluk, locInfo.district);
@@ -726,9 +740,9 @@
         let isFakeOrDuplicate = isDuplicateUtr || isDuplicateProof;
 
         let orderHeaderBadge = isFinalSuccess
-          ? `<div style="background:#cfd8dc; color:#263238; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್ (ಕೆಳಗೆ — 15 ದಿನದ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</div>`
+          ? `<div style="background:#cfd8dc; color:#263238; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್ (ಕೆಳಗೆ — 15 ದಿನದ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</div>`
           : (isNewestOrder
-              ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಆರ್ಡರ್ (ಮೇಲೆ)</div>`
+              ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ ಬಂದಿದೆ (ಮೇಲೆ)</div>`
               : `<div style="background:#e0e0e0; color:#424242; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">🕒 ಹಳೆಯ ಆರ್ಡರ್</div>`);
 
         let oldOrderDeleteBtn = isOldOrDelivered
@@ -747,7 +761,7 @@
 
         let verificationBadge = isFakeOrDuplicate ? 
           `<div style="background:#ffebee; color:#d32f2f; border:1px solid #ffcdd2; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">⚠️ ಎಚ್ಚರಿಕೆ: ಇದು ನಕಲಿ / ಹಳೆ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಥವಾ ಡ್ಯೂಪ್ಲಿಕೇಟ್ UTR!</div>` :
-          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಅಂಗಡಿ ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ — ಒರಿಜಿನಲ್ ಆರ್ಡರ್</div>`;
+          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಅಂಗಡಿ ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ — ಮಾಸ್ಟರ್ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧ</div>`;
 
         let proofHtml = proofPhoto ? `
           <div style="margin-top:6px; text-align:center;">
@@ -773,7 +787,7 @@
           let sentStatusBanner = alreadySentToLocal
             ? `<div style="background:#ffffff; border:1px solid #66bb6a; color:#1b5e20; padding:6px 8px; border-radius:4px; margin-top:5px; font-weight:700;">
                  ✅ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ (${o.assignedDeliveryBoyName || 'ತಾಲೂಕಿನ ಡೆಲಿವರಿ ಬಾಯ್'}, ID: ${o.deliveryBoyId || 'N/A'}) — ತಾಲೂಕು: <b>${o.assignedTaluk || locInfo.taluk || 'N/A'}</b><br>
-                 ${isFinalSuccess ? `<span style="color:#1b5e20; font-size:0.85rem;">✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್</span>` : `<span style="color:#e65100;">⏳ ಡೆಲಿವರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ</span>`}
+                 ${isFinalSuccess ? `<span style="color:#1b5e20; font-size:0.85rem;">✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್</span>` : `<span style="color:#e65100;">⏳ ಡೆಲಿವರಿ ಪ್ರಗತಿಯಲ್ಲಿದೆ</span>`}
                </div>`
             : `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
                  <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; font-size:0.76rem; background:#fff;">
@@ -784,7 +798,7 @@
                </div>`;
 
           const confirmLocalBtnHtml = !isFinalSuccess
-            ? `<button class="btn btn-success" style="width:100%; padding:8px; margin-top:6px;" onclick="completeFinalDeliverySuccess('${o.id}')">✅ ಕನ್‌ಫರ್ಮ್ ಡೆಲಿವರಿ (ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್)</button>`
+            ? `<button class="btn btn-success" style="width:100%; padding:8px; margin-top:6px;" onclick="completeFinalDeliverySuccess('${o.id}')">✅ ಕನ್‌ಫರ್ಮ್ ಡೆಲಿವರಿ</button>`
             : '';
 
           shippingActionHtml = `
@@ -799,18 +813,21 @@
           let shopQr = (shopObj && shopObj.qrPhoto) || MASTER_PAYMENT_QR;
           let shopUpi = (shopObj && shopObj.upiId) || MASTER_PAYMENT_UPI;
           let shopPhone = (shopObj && shopObj.phone) || '';
+          const custWa = buildCourierWhatsAppUrl(receiverPhone, receiverName, o.orderId || o.id, o.productName, dtdcAwb);
+          const shopWa = buildCourierWhatsAppUrl(shopPhone, locInfo.shopName, o.orderId || o.id, o.productName, dtdcAwb);
 
           let dtdcLiveTrackBtnHtml = dtdcAwb
             ? `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
                  <a href="${getDtdcTrackingUrl(dtdcAwb)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%; padding:8px; font-size:0.8rem; background:#0d47a1;">
                    📍 DTDC ಲೈವ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ (AWB: ${dtdcAwb})
                  </a>
+                 <button type="button" class="btn btn-wa" style="width:100%; padding:7px; font-size:0.76rem;" onclick="openWhatsAppBoth('${custWa}', '${shopWa}')">💬 ಗ್ರಾಹಕರು & ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ WhatsApp ಕಳಿಸಿ</button>
                  <div style="display:flex; gap:5px;">
-                   <a href="${buildDtdcWhatsAppUrl(receiverPhone, receiverName, o.orderId || o.id, o.productName, dtdcAwb)}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; padding:7px; font-size:0.74rem;">💬 ಗ್ರಾಹಕರ WhatsApp ಗೆ ಕಳಿಸಿ</a>
-                   <a href="${buildDtdcWhatsAppUrl(shopPhone, locInfo.shopName, o.orderId || o.id, o.productName, dtdcAwb)}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; padding:7px; font-size:0.74rem;">💬 ಅಂಗಡಿ WhatsApp ಗೆ ಕಳಿಸಿ</a>
+                   <a href="${custWa}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; padding:6px; font-size:0.72rem;">ಗ್ರಾಹಕರ WhatsApp</a>
+                   <a href="${shopWa}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="flex:1; padding:6px; font-size:0.72rem;">ಅಂಗಡಿ WhatsApp</a>
                  </div>
                </div>`
-            : `<div style="margin-top:4px; font-size:0.72rem; color:#666;">ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ಹಾಕಿ "ಕಳುಹಿಸಿ (Send)" ಒತ್ತಿದರೆ ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ WhatsApp ಲಿಂಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ.</div>`;
+            : `<div style="margin-top:4px; font-size:0.72rem; color:#666;">ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ಹಾಕಿ "ಓಕೆ" ಒತ್ತಿದರೆ ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ WhatsApp ಲಿಂಕ್ ಸಿದ್ಧವಾಗುತ್ತದೆ.</div>`;
 
           shippingActionHtml = `
             <div style="background:#fff3e0; border:1px solid #ffb74d; padding:8px; border-radius:6px; margin-top:8px; font-size:0.78rem;">
@@ -826,8 +843,8 @@
               </div>
 
               <div style="display:flex; gap:6px; margin-top:5px;">
-                <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC ಟ್ರ್ಯಾಕಿಂಗ್ / AWB ನಂಬರ್" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
-                <button class="btn btn-success" style="padding:6px 10px;" onclick="saveDtdcAwb('${o.id}')">📤 ಕಳುಹಿಸಿ</button>
+                <input type="text" id="awb_${o.id}" value="${dtdcAwb}" placeholder="DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ಹಾಕಿ" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:0.78rem;">
+                <button class="btn btn-success" style="padding:6px 12px;" onclick="saveDtdcAwb('${o.id}')">✔ ಓಕೆ</button>
               </div>
 
               ${dtdcLiveTrackBtnHtml}
@@ -844,9 +861,9 @@
                 </div>
 
                 <div style="margin-top:6px;">
-                  <button class="btn btn-success" style="width:100%; padding:8px;" onclick="completeFinalDeliverySuccess('${o.id}')">✅ ಕನ್‌ಫರ್ಮ್ ಡೆಲಿವರಿ (ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್)</button>
+                  <button class="btn btn-success" style="width:100%; padding:8px;" onclick="completeFinalDeliverySuccess('${o.id}')">✅ ಕನ್‌ಫರ್ಮ್ ಡೆಲಿವರಿ</button>
                 </div>
-                ${isFinalSuccess ? `<div style="margin-top:5px; color:#1b5e20; font-weight:800;">✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್</div>` : ''}
+                ${isFinalSuccess ? `<div style="margin-top:5px; color:#1b5e20; font-weight:800;">✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್</div>` : ''}
               </div>
             </div>
           `;
@@ -864,7 +881,7 @@
               <div style="display:flex; gap:5px; flex-wrap:wrap;">
                 ${modeLabelBadge}
                 ${paymentStatusBadge}
-                ${isFinalSuccess ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್</span>` : ''}
+                ${isFinalSuccess ? `<span class="status-pill-paid">✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್</span>` : ''}
               </div>
               ${oldOrderDeleteBtn}
             </div>
@@ -874,7 +891,7 @@
             <b>ಡೆಲಿವರಿ ಸ್ವೀಕರಿಸುವವರು:</b> ಹೆಸರು: <b>${receiverName}</b> | ID: <b>${receiverId}</b> | ಮೊಬೈಲ್: <b>${receiverPhone}</b><br>
             <b>ವಿಳಾಸ:</b> ${o.customer?.village || 'N/A'}<br>
             <b>ಪಾವತಿ ವಿಧಾನ:</b> ${o.paymentMode || 'UPI'} | <b>UTR ID:</b> ${upiTxn || 'ನಮೂದಿಸಿಲ್ಲ'}<br>
-            <b>ಆರ್ಡರ್ ಸ್ಥಿತಿ:</b> ${isFinalSuccess ? '✔ ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್' : (deliveryMode === 'LOCAL' ? getLocalStatusKannada(o) : status)}
+            <b>ಆರ್ಡರ್ ಸ್ಥಿತಿ:</b> ${isFinalSuccess ? '✔ ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್' : (deliveryMode === 'LOCAL' ? getLocalStatusKannada(o) : status)}
             ${verificationBadge}
             ${proofHtml}
             ${shippingActionHtml}
@@ -901,11 +918,13 @@
         if (mode === 'DTDC') {
           updatePayload.dtdcOtp = dtdcOtpVal;
           updatePayload.hideOtpFromCustomer = true;
-          updatePayload.customerShippingText = 'DTDC ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ';
+          updatePayload.customerShippingText = 'ಕೊರಿಯರ್ (DTDC) ಮುಖಾಂತರ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ';
           updatePayload.qrPhoto = MASTER_PAYMENT_QR;
           updatePayload.upiId = MASTER_PAYMENT_UPI;
+          updatePayload.masterDispatchedToLocal = false;
           updatePayload.sentToLocalDeliveryBoy = false;
           updatePayload.assignedToLocalDelivery = false;
+          updatePayload.localDeliveryDispatched = false;
         } else if (mode === 'LOCAL') {
           updatePayload.hideOtpFromCustomer = false;
           updatePayload.customerShippingText = 'ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ ಮೂಲಕ ಡೆಲಿವರಿ';
@@ -939,6 +958,7 @@
       try {
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           deliveryMode: 'LOCAL',
+          masterDispatchedToLocal: true,
           sentToLocalDeliveryBoy: true,
           assignedToLocalDelivery: true,
           localDeliveryDispatched: true,
@@ -998,13 +1018,13 @@
           isDelivered: true,
           delivered: true,
           status: 'DELIVERED',
-          customerStatusText: 'ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್',
-          localDeliveryStatus: 'ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್',
+          customerStatusText: 'ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್',
+          localDeliveryStatus: 'ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್',
           paymentStatus: 'SUCCESS',
           completedAtMs: Date.now(),
           completedAt: window.serverTimestamp()
         });
-        alert("🎉 ಡೆಲಿವರಿ ಕಂಪ್ಲೀಟ್ ಸಕ್ಸಸ್ ಎಂದು ಗ್ರಾಹಕರು ಮತ್ತು ಮಾಸ್ಟರ್‌ಗೆ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
+        alert("🎉 ಡೆಲಿವರಿ ಕನ್ಫರ್ಮ್ ಎಂದು ಗ್ರಾಹಕರು ಮತ್ತು ಮಾಸ್ಟರ್‌ಗೆ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ!");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -1018,24 +1038,25 @@
 
       let awbInput = document.getElementById(`awb_${orderId}`).value.trim();
       if (!awbInput) {
-        alert("ದಯವಿಟ್ಟು ಸರಿಯಾದ DTDC ಟ್ರ್ಯಾಕಿಂಗ್ / AWB ನಂಬರ್ ನಮೂದಿಸಿ.");
+        alert("ದಯವಿಟ್ಟು ಸರಿಯಾದ DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ನಮೂದಿಸಿ.");
         return;
       }
       try {
         const trackUrl = getDtdcTrackingUrl(awbInput);
-        const custWaUrl = buildDtdcWhatsAppUrl(receiverPhone, receiverName, orderObj.orderId || orderId, orderObj.productName || 'ವಸ್ತು', awbInput);
-        const shopWaUrl = buildDtdcWhatsAppUrl(shopPhone, locInfo.shopName, orderObj.orderId || orderId, orderObj.productName || 'ವಸ್ತು', awbInput);
+        const custWaUrl = buildCourierWhatsAppUrl(receiverPhone, receiverName, orderObj.orderId || orderId, orderObj.productName || 'ವಸ್ತು', awbInput);
+        const shopWaUrl = buildCourierWhatsAppUrl(shopPhone, locInfo.shopName, orderObj.orderId || orderId, orderObj.productName || 'ವಸ್ತು', awbInput);
 
         await window.updateDoc(window.doc(window.db, "orders", orderId), {
           dtdcAwbNumber: awbInput,
           dtdcTrackingUrl: trackUrl,
-          customerShippingText: `DTDC ಮುಖಾಂತರ ನಿಮ್ಮ ಆರ್ಡರ್ ಕಳಿಸಲಾಗಿದೆ (AWB: ${awbInput})`,
+          customerShippingText: `ನಿಮ್ಮ ಆರ್ಡರ್ ಅನ್ನು ಕೊರಿಯರ್ ಮುಖಾಂತರ ಕಳಿಸಲಾಗಿದೆ (AWB: ${awbInput})`,
           customerWhatsappTrackUrl: custWaUrl,
           shopWhatsappTrackUrl: shopWaUrl,
           status: 'SHIPPED_DTDC',
           updatedAt: window.serverTimestamp()
         });
-        alert("✅ DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ಸೇವ್ ಆಯಿತು! ಈಗ ಕೆಳಗಿನ WhatsApp ಬಟನ್‌ಗಳಿಂದ ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಲಿಂಕ್ ಕಳುಹಿಸಿ (ಅಥವಾ DTDC ಲೈವ್ ಟ್ರ್ಯಾಕ್ ತೆರೆಯಿರಿ).");
+        openWhatsAppBoth(custWaUrl, shopWaUrl);
+        alert("✅ ಟ್ರ್ಯಾಕಿಂಗ್ ನಂಬರ್ ಸೇವ್ ಆಗಿದೆ! ಗ್ರಾಹಕರು ಮತ್ತು ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ WhatsApp ಲಿಂಕ್ ತೆರೆಯಲಾಗಿದೆ.");
       } catch(e) { alert("Error: " + e.message); }
     }
 
@@ -1052,7 +1073,7 @@
       }
     }
 
-    // --- TAB 1: SHOP OWNERS (ಪೇಮೆಂಟ್ ಲೆಕ್ಕಾಚಾರ + ರಿಟರ್ನ್ ಮೈನಸ್ + ₹0 ಫಿಕ್ಸ್) ---
+    // --- TAB 1: SHOP OWNERS ---
     function renderShops(list) {
       const container = document.getElementById('shopsListContainer');
       if (list.length === 0) {
@@ -1083,9 +1104,7 @@
         let grossPayable = Math.max(0, effectiveItemPrice - commissionCutAmount);
 
         let settledAmount = Number(s.settledShopAmount || 0);
-        // ಹೊಸ ವಸ್ತುಗಳು ಡೆಲಿವರಿ ಆಗಿ grossPayable ಹೆಚ್ಚಿದರೆ ಬಾಕಿ ಮೊತ್ತ ತೋರಿಸುತ್ತದೆ; ಪೇಮೆಂಟ್ ಆದ ನಂತರ ₹0 ಆಗುತ್ತದೆ
         let netPayable = Math.max(0, grossPayable - settledAmount);
-
         let isShopPaid = grossPayable > 0 && netPayable === 0;
 
         let qrBtnHtml = '';
@@ -1389,6 +1408,7 @@
           : 100;
 
         const matchesBoy = (o) => {
+          if (!isDispatchedToLocalByMaster(o)) return false;
           const boyMatchById = o.deliveryBoyId && (String(o.deliveryBoyId) === String(dbBoy.id) || String(o.deliveryBoyId) === String(dbBoy.docId));
           const boyMatchByTarget = Array.isArray(o.targetDeliveryBoyIds) && (o.targetDeliveryBoyIds.includes(String(dbBoy.id)) || o.targetDeliveryBoyIds.includes(String(dbBoy.docId)));
           const boyMatchByTalukLocal = !o.deliveryBoyId && o.deliveryMode === 'LOCAL' && dbBoy.taluk && o.assignedTaluk && normalizeRegionText(dbBoy.taluk) === normalizeRegionText(o.assignedTaluk);
@@ -1412,7 +1432,6 @@
 
         let settledBoyAmt = Number(dbBoy.settledDeliveryAmount || 0);
         let displayEarnings = Math.max(0, grossEarnings - settledBoyAmt);
-
         let isDelPaid = grossEarnings > 0 && displayEarnings === 0;
 
         const selfieSrc = dbBoy.selfiePhoto || dbBoy.photo || '';
