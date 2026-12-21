@@ -200,7 +200,7 @@
 
     <!-- TAB 0: LIVE DUAL ORDERS WITH LOCAL vs DTDC SHIPPING OPTIONS -->
     <div id="ordersTab">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಗ್ರಾಹಕರ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ / ಡೆಲಿವರಿ ಆರ್ಡರ್ ಕೆಳಗೆ — 15 ದಿನ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಆದ ಲೈವ್ ಆರ್ಡರ್‌ಗಳು & ಡೆಲಿವರಿ ಮೋಡ್ (ಹೊಸ ಆರ್ಡರ್ ಮೇಲೆ, ಹಳೆಯ / ಡೆಲಿವರಿ ಆರ್ಡರ್ ಕೆಳಗೆ — 15 ದಿನ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</h3>
       <div id="masterDeliveryChargeSummary" style="background:#e8f5e9; border:1px solid #81c784; border-radius:8px; padding:8px; margin-bottom:10px; font-size:0.8rem;"></div>
 
       <!-- ಆಯಾ ತಾಲೂಕಿನ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್‌ಗಳಿಗೆ ಹೋಗುವ ಆರ್ಡರ್‌ಗಳ ನೇರ ಲೈವ್ ಕ್ಯೂ -->
@@ -270,6 +270,44 @@
     const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
     const MASTER_PAYMENT_QR = 'logo.png';
     const MASTER_PAYMENT_UPI = '8105010768anil@slc';
+
+    // ಅಂಗಡಿ ಮಾಲೀಕರು ಕನ್ಫರ್ಮ್ ಮಾಡಿ "ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ" ಒತ್ತಿದ ನಂತರವೇ ಮಾಸ್ಟರ್ ಪ್ಯಾನೆಲ್‌ಗೆ ಬರಲು ಚೆಕ್
+    function isOrderPackedByShop(order) {
+      if (!order) return false;
+      if (order.status === 'CANCELLED') return false;
+      const st = String(order.status || '').toUpperCase();
+      return Boolean(
+        order.shopConfirmedPacking === true ||
+        order.shopPacked === true ||
+        order.packingConfirmed === true ||
+        order.isPacked === true ||
+        order.packed === true ||
+        order.readyForMaster === true ||
+        order.sentToMaster === true ||
+        order.sentToLocalDeliveryBoy === true ||
+        order.assignedToLocalDelivery === true ||
+        order.localDeliveryDispatched === true ||
+        Boolean(order.deliveryMode) ||
+        st === 'PACKED' ||
+        st === 'PACKING_CONFIRMED' ||
+        st === 'PACKING_DONE' ||
+        st === 'READY_FOR_PICKUP' ||
+        st === 'READY_FOR_DISPATCH' ||
+        st === 'DISPATCHED' ||
+        st === 'SHIPPED_DTDC' ||
+        st === 'DTDC_AUTO_CONFIRMED' ||
+        st === 'OTP_CONFIRMED' ||
+        st === 'DELIVERED' ||
+        st === 'STEP_4' ||
+        st === 'RETURNED' ||
+        st === 'RETURN_REQUESTED' ||
+        st === 'RETURN_COMPLETED'
+      );
+    }
+
+    function getMasterVisibleOrders() {
+      return allOrders.filter(o => isOrderPackedByShop(o));
+    }
 
     // DTDC ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ URL ಜನರೇಟರ್
     function getDtdcTrackingUrl(awbNumber) {
@@ -523,15 +561,16 @@
     }
 
     function processDataViews() {
-      renderOrders(allOrders);
-      renderLocalDeliveryBoyQueue(allOrders);
+      const packedOrders = getMasterVisibleOrders();
+      renderOrders(packedOrders);
+      renderLocalDeliveryBoyQueue(packedOrders);
       renderShops(allShops);
       renderDeliveryBoys(allDeliveryBoys);
       renderReturnsTab(allOrders);
       processCustomers();
     }
 
-    function renderLocalDeliveryBoyQueue(sourceOrders = allOrders) {
+    function renderLocalDeliveryBoyQueue(sourceOrders = getMasterVisibleOrders()) {
       const container = document.getElementById('localDeliveryBoyQueueContainer');
       if (!container) return;
 
@@ -539,6 +578,7 @@
 
       const localOrders = [...(sourceOrders || [])]
         .filter(o => {
+          if (!isOrderPackedByShop(o)) return false;
           if (o.status === 'CANCELLED') return false;
           const sentToLocal = o.deliveryMode === 'LOCAL' || o.sentToLocalDeliveryBoy === true || o.assignedToLocalDelivery === true || Boolean(o.deliveryBoyId);
           if (!sentToLocal) return false;
@@ -581,13 +621,15 @@
       }).join('');
     }
 
-    // --- TAB 0: LIVE ORDERS ---
+    // --- TAB 0: LIVE ORDERS (ಅಂಗಡಿ ಮಾಲೀಕರು ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಮಾಡಿದ ಆರ್ಡರ್‌ಗಳು ಮಾತ್ರ) ---
     function renderOrders(list) {
       const container = document.getElementById('ordersListContainer');
       const summaryBox = document.getElementById('masterDeliveryChargeSummary');
 
+      const packedOnlyList = (list || []).filter(o => isOrderPackedByShop(o));
+
       let totalDeliveryChargesSaved = 0;
-      list.forEach(o => {
+      packedOnlyList.forEach(o => {
         if (o.status !== 'CANCELLED') {
           totalDeliveryChargesSaved += getOrderDeliveryCharge(o);
         }
@@ -600,12 +642,12 @@
         `;
       }
 
-      if (list.length === 0) {
-        container.innerHTML = '<p style="color:#777; text-align:center; padding:10px;">ಯಾವುದೇ ಹೊಸ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</p>';
+      if (packedOnlyList.length === 0) {
+        container.innerHTML = '<p style="color:#777; text-align:center; padding:12px; background:#fffbe6; border:1px solid #ffe082; border-radius:8px;">⏳ ಅಂಗಡಿ ಮಾಲೀಕರು ಕನ್‌ಫರ್ಮ್ ಮಾಡಿ <b>ಪ್ಯಾಕಿಂಗ್ ಆಗಿದೆ</b> ಬಟನ್ ಒತ್ತಿದ ನಂತರವೇ ಆರ್ಡರ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.</p>';
         return;
       }
 
-      const sortedList = [...list].sort(sortOrdersNewTopDeliveredBottom);
+      const sortedList = [...packedOnlyList].sort(sortOrdersNewTopDeliveredBottom);
 
       let utrCounts = {};
       let proofCounts = {};
@@ -625,7 +667,7 @@
         const isFinalSuccess = isOrderDelivered(o);
         const isNewestOrder = !isFinalSuccess && idx === 0;
         const isOldOrDelivered = isFinalSuccess || !isNewestOrder;
-        let status = o.status || 'CONFIRMED';
+        let status = o.status || 'PACKED';
         let upiTxn = o.upiTransactionId || '';
         let proofPhoto = o.paymentProofPhoto || '';
         let deliveryMode = o.deliveryMode || '';
@@ -651,7 +693,7 @@
         let orderHeaderBadge = isFinalSuccess
           ? `<div style="background:#cfd8dc; color:#263238; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">✔ ಡೆಲಿವರಿ ಆಗಿರುವ ಆರ್ಡರ್ (ಕೆಳಗೆ — 15 ದಿನದ ನಂತರ ಆಟೋ ಡಿಲೀಟ್)</div>`
           : (isNewestOrder
-              ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಆರ್ಡರ್ (ಮೇಲೆ)</div>`
+              ? `<div style="background:#1b5e20; color:#fff; padding:4px 8px; border-radius:4px; font-size:0.75rem; font-weight:800; margin-bottom:6px;">🆕 ಹೊಸ ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ ಆರ್ಡರ್ (ಮೇಲೆ)</div>`
               : `<div style="background:#e0e0e0; color:#424242; padding:3px 7px; border-radius:4px; font-size:0.68rem; font-weight:700; margin-bottom:4px;">🕒 ಹಳೆಯ ಆರ್ಡರ್</div>`);
 
         let oldOrderDeleteBtn = isOldOrDelivered
@@ -670,7 +712,7 @@
 
         let verificationBadge = isFakeOrDuplicate ? 
           `<div style="background:#ffebee; color:#d32f2f; border:1px solid #ffcdd2; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">⚠️ ಎಚ್ಚರಿಕೆ: ಇದು ನಕಲಿ / ಹಳೆ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಥವಾ ಡ್ಯೂಪ್ಲಿಕೇಟ್ UTR!</div>` :
-          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಒರಿಜಿನಲ್ ಹೊಸ ಪಾವತಿ</div>`;
+          `<div style="background:#e8f5e9; color:#2e7d32; border:1px solid #c8e6c9; padding:6px; border-radius:4px; font-weight:bold; margin-top:6px;">✔ ಅಂಗಡಿ ಪ್ಯಾಕಿಂಗ್ ಕನ್‌ಫರ್ಮ್ — ಒರಿಜಿನಲ್ ಆರ್ಡರ್</div>`;
 
         let proofHtml = proofPhoto ? `
           <div style="margin-top:6px; text-align:center;">
@@ -716,7 +758,6 @@
           let shopQr = (allShops.find(s => String(s.id) === String(o.shopId))?.qrPhoto) || MASTER_PAYMENT_QR;
           let shopUpi = (allShops.find(s => String(s.id) === String(o.shopId))?.upiId) || MASTER_PAYMENT_UPI;
 
-          // ಹೊಸದಾಗಿ ಸೇರಿಸಿದ DTDC ನೇರ ಲೈವ್ ಟ್ರ್ಯಾಕ್ ಬಟನ್
           let dtdcLiveTrackBtnHtml = dtdcAwb
             ? `<div style="margin-top:6px;">
                  <a href="${getDtdcTrackingUrl(dtdcAwb)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%; padding:8px; font-size:0.8rem; background:#0d47a1;">
@@ -919,7 +960,6 @@
       } catch(e) { alert("Error: " + e.message); }
     }
 
-    // AWB ನಂಬರ್ ಸೇವ್ ಮಾಡಿ ನೇರವಾಗಿ DTDC ಟ್ರ್ಯಾಕಿಂಗ್ ಲಿಂಕ್ ಓಪನ್ ಮಾಡುವ ಫಂಕ್ಷನ್
     async function saveDtdcAwb(orderId) {
       let awbInput = document.getElementById(`awb_${orderId}`).value.trim();
       if (!awbInput) {
@@ -1631,7 +1671,8 @@
 
     function filterMasterData() {
       const q = document.getElementById('masterSearch').value.toLowerCase();
-      const filteredOrders = allOrders.filter(o => {
+      const packedOnly = getMasterVisibleOrders();
+      const filteredOrders = packedOnly.filter(o => {
         const loc = getShopLocationInfo(o);
         return (o.orderId && o.orderId.toLowerCase().includes(q)) ||
                (o.productName && o.productName.toLowerCase().includes(q)) ||
