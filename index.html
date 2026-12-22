@@ -94,16 +94,22 @@
     .btn-primary { background: var(--secondary); }
     .btn-warning { background: #f57c00; }
     .btn-dark { background: #37474f; }
+    .btn-call { background: #00897b; }
 
     .status-pill-paid { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .status-pill-pending { display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
+    .hub-ok-pill { display: inline-block; background: #e0f2f1; color: #004d40; border: 1px solid #4db6ac; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .mode-badge-local { display: inline-block; background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .mode-badge-dtdc { display: inline-block; background: #fce4ec; color: #880e4f; border: 1px solid #f48fb1; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
 
     .metrics-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0; }
+    .metrics-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 6px 0; }
     .metric-box { background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 6px 5px; text-align: center; }
     .metric-box small { display: block; font-size: 0.65rem; color: #546e7a; font-weight: 700; }
     .metric-box b { font-size: 0.88rem; color: #0d47a1; }
+
+    .shop-header-row { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+    .shop-photo-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 1px solid #cfd8dc; cursor: pointer; background: #fff; }
 
     .dboy-docs-grid { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
     .dboy-mini-doc { width: 66px; text-align: center; background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 3px; }
@@ -230,11 +236,12 @@
   </div>
 
   <script>
-    let allShops = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [];
+    let allShops = [], allProducts = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [];
     let deferredPrompt = null, currentModalSrc = '', currentModalTitle = 'Document';
     const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
 
     function getHubId(h) { return String(h?.id ?? h?.docId ?? ''); }
+    function getShopId(s) { return String(s?.id ?? s?.docId ?? ''); }
 
     function isOrderPackedByShop(order) {
       if (!order || order.status === 'CANCELLED') return false;
@@ -287,9 +294,13 @@
     function sortNewFirst(a, b) { return getOrderTimeMs(b) - getOrderTimeMs(a); }
 
     function normalizeRegionText(val) {
-      let s = String(val || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/taluk|taluka|district|dist|ತಾಲೂಕು|ಜಿಲ್ಲೆ/gi, '').trim();
+      let s = String(val || '').normalize('NFC').toLowerCase()
+        .replace(/\(.*?\)/g, '')
+        .replace(/taluk|taluka|district|dist|ತಾಲೂಕು|ಜಿಲ್ಲೆ/gi, '')
+        .replace(/[\u0CBE\u0CC1\u0CCD]/g, '')
+        .trim();
       const map = {
-        'shahapur': 'ಶಹಾಪುರ', 'shahapura': 'ಶಹಾಪುರ', 'ಶಹಾಪುರ': 'ಶಹಾಪುರ', 'ಶಹಾಪುರ್': 'ಶಹಾಪುರ',
+        'shahapur': 'ಶಹಾಪುರ', 'shahapura': 'ಶಹಾಪುರ', 'ಶಹಾಪುರ': 'ಶಹಾಪುರ', 'ಶಹಾಪುರ್': 'ಶಹಾಪುರ', 'ಶಹಪುರ': 'ಶಹಾಪುರ', 'ಶಹಪುರ್': 'ಶಹಾಪುರ',
         'yadgir': 'ಯಾದಗಿರಿ', 'yadagiri': 'ಯಾದಗಿರಿ', 'ಯಾದಗಿರಿ': 'ಯಾದಗಿರಿ',
         'jewargi': 'ಜೇವರ್ಗಿ', 'ಜೇವರ್ಗಿ': 'ಜೇವರ್ಗಿ',
         'surpur': 'ಸುರಪುರ', 'ಸುರಪುರ': 'ಸುರಪುರ',
@@ -300,11 +311,11 @@
     }
 
     function getShopLocationInfo(order) {
-      const shop = allShops.find(s => String(s.id) === String(order.shopId) || String(s.docId) === String(order.shopId));
+      const shop = allShops.find(s => getShopId(s) === String(order.shopId));
       const cust = order.customer || {};
       return {
         shop,
-        shopId: order.shopId || shop?.id || shop?.docId || '',
+        shopId: order.shopId || getShopId(shop) || '',
         shopName: order.shopName || shop?.shopName || 'ಅಂಗಡಿ',
         shopTaluk: (order.shopTaluk || order.assignedTaluk || shop?.taluk || '').trim(),
         shopDistrict: (order.shopDistrict || order.assignedDistrict || shop?.district || '').trim(),
@@ -327,14 +338,17 @@
       const normD = normalizeRegionText(district);
       const hubs = getTalukHubsList();
       if (!normT) return hubs;
-      return hubs.filter(h => {
+      const byTaluk = hubs.filter(h => {
         const hT = normalizeRegionText(h.taluk || h.assignedTaluk || '');
-        const hD = normalizeRegionText(h.district || h.assignedDistrict || '');
-        const tOk = hT && (hT === normT || hT.includes(normT) || normT.includes(hT));
-        if (!tOk) return false;
-        if (normD && hD) return hD.includes(normD) || normD.includes(hD);
-        return true;
+        return hT && (hT === normT || hT.includes(normT) || normT.includes(hT));
       });
+      if (!byTaluk.length) return [];
+      if (!normD) return byTaluk;
+      const byDist = byTaluk.filter(h => {
+        const hD = normalizeRegionText(h.district || h.assignedDistrict || '');
+        return !hD || hD.includes(normD) || normD.includes(hD);
+      });
+      return byDist.length ? byDist : byTaluk;
     }
 
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; checkInstallStatus(); });
@@ -418,6 +432,10 @@
         renderSettlementRequests();
         renderDeliveryBoys(allDeliveryBoys);
       });
+      safeSnap("products", snap => {
+        allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderShops(allShops);
+      });
       safeSnap("orders", snap => {
         allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         autoCleanupExpiredOrders(allOrders);
@@ -498,8 +516,12 @@
         const otp = o.dtdcOtp || o.pickupOtp || '4821';
         const sentLocal = isDispatchedToLocalByMaster(o);
 
+        const hubStatusBadge = hubs.length
+          ? `<span class="hub-ok-pill">✔ ಹಬ್ ID ಇದೆ (${hubs.map(h => `${getHubId(h)} - ${h.taluk || loc.shopTaluk}`).join(', ')})</span>`
+          : `<span class="status-pill-pending">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ನೋಂದಣಿಯಾಗಿಲ್ಲ</span>`;
+
         const hubOpts = hubs.length
-          ? hubs.map(h => `<option value="${getHubId(h)}" ${String(o.deliveryBoyId) === getHubId(h) ? 'selected' : ''}>🏢 ${h.name || 'Hub'} (${h.taluk || ''}) — ID: ${getHubId(h)}</option>`).join('')
+          ? hubs.map(h => `<option value="${getHubId(h)}" ${String(o.deliveryBoyId) === getHubId(h) ? 'selected' : ''}>✔ ಹಬ್ ID: ${getHubId(h)} • ${h.name || 'Hub'} (${h.taluk || ''})</option>`).join('')
           : `<option value="">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ನೋಂದಣಿಯಾಗಿಲ್ಲ</option>`;
 
         let shipHtml = `
@@ -514,12 +536,15 @@
         if (mode === 'LOCAL') {
           shipHtml = `
             <div style="background:#e8f5e9; padding:8px; border-radius:6px; margin-top:7px; border:1px solid #a5d6a7;">
-              <b>🏢 ತಾಲೂಕು ಹಬ್ ಲಾಕ್ (${loc.shopTaluk || 'N/A'}):</b>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                <b>🏢 ತಾಲೂಕು ಹಬ್ ಲಾಕ್ (${loc.shopTaluk || 'N/A'}):</b>
+                ${hubStatusBadge}
+              </div>
               ${sentLocal
                 ? `<div style="background:#fff; padding:6px; border-radius:4px; margin-top:5px; color:#1b5e20; font-weight:700;">✅ ${o.assignedDeliveryBoyName} (ID: ${o.deliveryBoyId})</div>`
                 : `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
                     <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; background:#fff;">
-                      ${hubs.length > 1 ? `<option value="ALL_TALUK">📍 ಈ ತಾಲೂಕಿನ ಎಲ್ಲಾ ಹಬ್ IDಗಳಿಗೆ</option>` : ''}
+                      ${hubs.length > 1 ? `<option value="ALL_TALUK">✔ ಈ ತಾಲೂಕಿನ ಎಲ್ಲಾ ಹಬ್ IDಗಳಿಗೆ (${hubs.map(getHubId).join(', ')})</option>` : ''}
                       ${hubOpts}
                     </select>
                     <button class="btn btn-success" style="width:100%; padding:7px;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಒಂದೇ ಕ್ಲಿಕ್ — ಈ ತಾಲೂಕಿನ ಹಬ್‌ಗೆ ಕಳಿಸಿ</button>
@@ -541,8 +566,9 @@
 
         return `
           <div class="card-box" style="border-left:4px solid var(--success);">
-            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
               <span class="${mode === 'DTDC' ? 'mode-badge-dtdc' : 'mode-badge-local'}">${mode || 'ಹೊಸ ಆರ್ಡರ್'}</span>
+              ${hubStatusBadge}
               <span style="font-size:0.72rem; color:#555;">${o.orderId || o.id}</span>
             </div>
             <b>${o.productName || ''}</b> (₹${itemPrice} + ₹${delCharge})<br>
@@ -697,11 +723,12 @@
               <b>🏢 ಹಬ್ ID: ${hubId}</b>
             </div>
 
-            <div style="display:flex; gap:10px; align-items:center; margin-bottom:6px;">
-              <img src="${selfie || 'logo.png'}" style="width:46px; height:46px; object-fit:cover; border-radius:50%; border:1px solid #ccc;" onclick="openImageModal('${selfie}','${hub.name || 'Hub'} - Selfie')">
+            <div class="shop-header-row">
+              <img src="${selfie || 'logo.png'}" class="shop-photo-thumb" style="border-radius:50%;" onclick="openImageModal('${selfie}','${hub.name || 'Hub'} - Selfie')">
               <div>
                 <b>${hub.name || 'Hub'}</b> • 📞 ${hub.phone || ''}<br>
-                <b>ತಾಲೂಕು:</b> ${hub.taluk || ''} (${hub.district || ''}) • ಬಾಯ್ಸ್: <b>${activeWorkers.length}</b>
+                <b>ತಾಲೂಕು:</b> ${hub.taluk || ''} (${hub.district || ''}) • <b>ಡೆಲಿವರಿ ಬಾಯ್ಸ್:</b> ${activeWorkers.length}
+                ${hub.phone ? `<div style="margin-top:4px;"><a class="btn btn-call" href="tel:${hub.phone}">📞 ಕಾಲ್</a></div>` : ''}
               </div>
             </div>
 
@@ -778,32 +805,84 @@
       const c = document.getElementById('shopsListContainer');
       if (!list.length) { c.innerHTML = '<p style="text-align:center;color:#777;">ಅಂಗಡಿ ಮಾಲೀಕರಿಲ್ಲ.</p>'; return; }
       c.innerHTML = list.map(s => {
-        const sId = String(s.id ?? s.docId);
+        const sId = getShopId(s);
         const comm = Number(s.commissionPercent ?? 0);
-        const sales = allOrders.filter(o => String(o.shopId) === sId && isOrderSettledForShopPayout(o) && !isOrderReturned(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
-        const ret = allOrders.filter(o => String(o.shopId) === sId && isOrderReturned(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
+        const shopProductsCount = allProducts.filter(p => String(p.shopId) === sId).length;
+        const shopOrders = allOrders.filter(o => String(o.shopId) === sId);
+        const deliveredCount = shopOrders.filter(isOrderDelivered).length;
+        const sales = shopOrders.filter(o => isOrderSettledForShopPayout(o) && !isOrderReturned(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
+        const ret = shopOrders.filter(o => isOrderReturned(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
         const net = Math.max(0, sales - ret);
-        const due = Math.max(0, (net - Math.round(net * comm / 100)) - Number(s.settledShopAmount || 0));
+        const commissionAmount = Math.round(net * comm / 100);
+        const payoutBeforeOffset = Math.max(0, net - commissionAmount);
+        const settledPaid = Number(s.settledShopAmount || 0);
+        const due = Math.max(0, payoutBeforeOffset - settledPaid);
+
+        const shopPhoto = s.shopPhoto || s.photo || s.imageUrl || s.logo || '';
+        const phone = s.phone || s.mobile || s.ownerPhone || '';
+
         return `
           <div class="card-box" style="border-left:4px solid var(--secondary);">
-            <b>${s.shopName || 'ಅಂಗಡಿ'}</b> (ID: ${sId}) • ${s.taluk || ''} (${s.district || ''}, ${s.village || ''})<br>
-            Sales: ₹${sales} | Return: -₹${ret} | Due: <b>₹${due}</b>
-            <div style="display:flex; gap:6px; margin-top:6px;">
-              <input type="number" id="comm_input_${s.docId}" value="${comm}" style="width:68px; padding:4px;">
-              <button class="btn btn-primary" onclick="saveShopCommission('${s.docId}')">💾 %</button>
-              <button class="btn btn-warning" onclick="payShopOwnerNow('${s.docId}','${s.shopName || ''}',${net - Math.round(net * comm / 100)})">💳 Pay</button>
+            <div class="shop-header-row">
+              <img src="${shopPhoto || 'logo.png'}" class="shop-photo-thumb" onclick="openImageModal('${shopPhoto}','${s.shopName || 'ಅಂಗಡಿ'} - ಫೋಟೋ')">
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <b>${s.shopName || 'ಅಂಗಡಿ'}</b>
+                  <span class="${due === 0 ? 'status-pill-paid' : 'status-pill-pending'}">${due === 0 ? '✔ ಪೇಮೆಂಟ್ ₹0' : '⏳ ಬಾಕಿ ₹' + due}</span>
+                </div>
+                <div style="font-size:0.75rem; color:#455a64;">ID: <b>${sId}</b> • ${s.taluk || '-'} (${s.district || '-'}, ${s.village || '-'})</div>
+                <div style="font-size:0.75rem; margin-top:2px;">📞 <b>${phone || 'ನಂಬರ್ ಇಲ್ಲ'}</b> ${phone ? `<a class="btn btn-call" style="padding:2px 8px; margin-left:4px;" href="tel:${phone}">📞 ಕಾಲ್</a>` : ''}</div>
+              </div>
+            </div>
+
+            <div class="metrics-grid-3">
+              <div class="metric-box"><small>ಅಪ್‌ಲೋಡ್ ವಸ್ತುಗಳು</small><b>${shopProductsCount}</b></div>
+              <div class="metric-box"><small>ಡೆಲಿವರಿ ಆಗಿದ್ದು</small><b>${deliveredCount}</b></div>
+              <div class="metric-box"><small>ಕಮಿಷನ್ (${comm}%)</small><b style="color:#e65100;">-₹${commissionAmount}</b></div>
+            </div>
+
+            <div class="metrics-grid-2">
+              <div class="metric-box"><small>ಒಟ್ಟು ಸೇಲ್ಸ್ (Return -₹${ret})</small><b>₹${net}</b></div>
+              <div class="metric-box"><small>ಮಾಲೀಕರಿಗೆ ಕೊಡಬೇಕಾದದ್ದು</small><b style="color:#2e7d32;">₹${due}</b></div>
+            </div>
+
+            <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
+              <input type="number" id="comm_input_${s.docId}" value="${comm}" min="0" max="100" style="width:68px; padding:5px; border:1px solid #bbb; border-radius:4px; text-align:center; font-weight:bold;">
+              <button class="btn btn-primary" onclick="saveShopCommission('${s.docId}','${sId}')">💾 %</button>
+              <button class="btn btn-success" style="flex:1;" onclick="payShopOwnerNow('${s.docId}','${sId}','${s.shopName || 'ಅಂಗಡಿ'}',${payoutBeforeOffset})">✔ ಪೇಮೆಂಟ್ OK (₹${due})</button>
               <button class="btn btn-danger" onclick="deleteRecord('shop_owners','${s.docId}','ಅಂಗಡಿ')">🗑️</button>
             </div>
           </div>`;
       }).join('');
     }
-    async function saveShopCommission(docId) {
-      await window.updateDoc(window.doc(window.db, "shop_owners", docId), { commissionPercent: Number(document.getElementById(`comm_input_${docId}`).value || 0) });
-      alert("✅ Saved");
+
+    async function saveShopCommission(docId, sId) {
+      const pct = Math.max(0, Math.min(100, Number(document.getElementById(`comm_input_${docId}`)?.value || 0)));
+      await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
+        commissionPercent: pct, commissionRate: pct, updatedAt: window.serverTimestamp()
+      });
+      await window.setDoc(window.doc(window.db, "shop_commissions", String(sId)), {
+        shopId: String(sId), commissionPercent: pct, updatedAt: window.serverTimestamp()
+      }, { merge: true }).catch(() => {});
+      alert(`✅ ಅಂಗಡಿ ID ${sId} ಕಮಿಷನ್ ${pct}% ಸೇವ್ & ಸಿಂಕ್ ಆಗಿದೆ!`);
     }
-    async function payShopOwnerNow(docId, name, amt) {
-      await window.updateDoc(window.doc(window.db, "shop_owners", docId), { settledShopAmount: Number(amt || 0), paymentStatus: 'SUCCESS' });
-      alert(`✅ ${name} Paid`);
+
+    async function payShopOwnerNow(docId, sId, name, payoutBeforeOffset) {
+      await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
+        settledShopAmount: Number(payoutBeforeOffset || 0),
+        pendingPayout: 0,
+        paymentStatus: 'SUCCESS',
+        lastShopPaidAtMs: Date.now()
+      });
+      await window.setDoc(window.doc(window.db, "shop_payouts", String(sId)), {
+        shopId: String(sId),
+        shopName: name,
+        settledShopAmount: Number(payoutBeforeOffset || 0),
+        pendingDue: 0,
+        status: 'PAID_OK',
+        paidAtMs: Date.now()
+      }, { merge: true }).catch(() => {});
+      alert(`✅ ${name} (ID: ${sId}) ಪೇಮೆಂಟ್ OK — ಮಾಸ್ಟರ್ & ಅಂಗಡಿ ಮಾಲೀಕರಲ್ಲಿ ಈಗ ₹0!`);
     }
 
     function compressBanner(file, maxW = 1200, q = 0.72) {
