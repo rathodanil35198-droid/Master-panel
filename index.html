@@ -49,7 +49,7 @@
   </script>
 
   <style>
-    :root { --primary: #e65100; --secondary: #1976d2; --bg: #f4f6f8; --dark: #212121; --success: #388e3c; --danger: #d32f2f; }
+    :root { --primary: #e65100; --secondary: #1976d2; --bg: #f4f6f8; --dark: #212121; --success: #388e3c; --danger: #d32f2f; --pickup: #6a1b9a; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body { background-color: var(--bg); color: var(--dark); padding: 10px; padding-bottom: 40px; }
 
@@ -93,11 +93,13 @@
     .btn-success { background: var(--success); }
     .btn-primary { background: var(--secondary); }
     .btn-warning { background: #f57c00; }
+    .btn-pickup { background: var(--pickup); }
     .btn-dark { background: #37474f; }
     .btn-call { background: #00897b; }
 
     .status-pill-paid { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .status-pill-pending { display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
+    .status-pill-pickup { display: inline-block; background: #f3e5f5; color: #4a148c; border: 1px solid #ce93d8; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .status-pill-tomorrow { display: inline-block; background: #ede7f6; color: #4527a0; border: 1px solid #b39ddb; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .status-pill-return { display: inline-block; background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
     .hub-ok-pill { display: inline-block; background: #e0f2f1; color: #004d40; border: 1px solid #4db6ac; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; }
@@ -107,6 +109,7 @@
     .live-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
     .live-step { font-size: 0.67rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #eceff1; color: #546e7a; border: 1px solid #cfd8dc; }
     .live-step.done { background: #e8f5e9; color: #1b5e20; border-color: #81c784; }
+    .live-step.pickup-done { background: #f3e5f5; color: #4a148c; border-color: #ba68c8; }
     .live-step.warn { background: #ede7f6; color: #4527a0; border-color: #b39ddb; }
     .live-step.bad { background: #ffebee; color: #b71c1c; border-color: #ef9a9a; }
 
@@ -188,11 +191,11 @@
     <input type="text" id="masterSearch" class="search-input" placeholder="🔍 ಹೆಸರು, ಐಡಿ, ತಾಲೂಕು, ಜಿಲ್ಲೆ, ಊರು ಅಥವಾ ಆರ್ಡರ್ ನಂಬರ್ ಹುಡುಕಿ..." oninput="filterMasterData()">
 
     <div id="ordersTab">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಹೊಸ / ಬಾಕಿ ಆರ್ಡರ್‌ಗಳು (ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್ ಆನ್)</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಹೊಸ / ಬಾಕಿ ಆರ್ಡರ್‌ಗಳು (ಪಿಕಪ್ OTP + ಹಬ್ ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್)</h3>
       <div id="masterDeliveryChargeSummary" class="card-box" style="background:#e8f5e9; border-color:#81c784;"></div>
       <div class="card-box" style="background:#e3f2fd; border-color:#90caf9;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-          <b>🏢 ತಾಲೂಕು ಹಬ್ / ಡೆಲಿವರಿ ಬಾಯ್ ಲೈವ್ ಕ್ಯೂ:</b>
+          <b>🏢 ತಾಲೂಕು ಹಬ್ / ಪಿಕಪ್ & ಡೆಲಿವರಿ ಲೈವ್ ಕ್ಯೂ:</b>
           <input type="text" id="localBoyQueueFilter" placeholder="ತಾಲೂಕು ಫಿಲ್ಟರ್" oninput="renderLocalDeliveryBoyQueue()" style="padding:4px 8px; border:1px solid #64b5f6; border-radius:4px; font-size:0.75rem; width:150px;">
         </div>
         <div id="localDeliveryBoyQueueContainer"></div>
@@ -233,7 +236,7 @@
     </div>
 
     <div id="returnsTab" style="display:none;">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ / ಎಕ್ಸ್ಚೇಂಜ್ ಆರ್ಡರ್ಸ್</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🔄 ರಿಟರ್ನ್ / ಎಕ್ಸ್ಚೇಂಜ್ ಆರ್ಡರ್ಸ್ (ಹಬ್ ಲೈವ್)</h3>
       <div id="returnsListContainer"></div>
     </div>
 
@@ -254,7 +257,7 @@
 
     function isOrderCancelled(o) {
       const st = String(o?.status || '').toUpperCase();
-      return Boolean(o?.isCancelled || o?.cancelled || o?.orderCancelled || st.includes('CANCEL'));
+      return Boolean(o?.isCancelled || o?.cancelled || o?.orderCancelled || st.includes('CANCEL') || o?.cancelOtpVerified);
     }
     function isOrderTomorrow(o) {
       const st = String(o?.status || '').toUpperCase();
@@ -276,6 +279,12 @@
          'CANCELLED','CANCELLED_BY_CUSTOMER','TOMORROW','RESCHEDULED','NEXT_DAY'].includes(st)
       );
     }
+    function isPickupDispatched(order) {
+      return Boolean(order.masterDispatchedToPickup || order.pickupSentToHub || String(order.pickupStatus || '').toUpperCase().includes('REQUESTED'));
+    }
+    function isPickupCompleted(order) {
+      return Boolean(order.pickupCompleted || order.pickupOtpVerified || String(order.pickupStatus || '').toUpperCase() === 'PICKED_UP');
+    }
     function isDispatchedToLocalByMaster(order) {
       return Boolean(order.masterDispatchedToLocal || order.sentToLocalDeliveryBoy || order.assignedToLocalDelivery || order.localDeliveryDispatched);
     }
@@ -294,27 +303,36 @@
 
     function getLiveOrderState(o) {
       if (isOrderCancelled(o)) {
-        return { code: 'CANCELLED', label: '❌ ಆರ್ಡರ್ ಕ್ಯಾನ್ಸಲ್ ಆಗಿದೆ', pillClass: 'status-pill-return', stepClass: 'bad' };
+        return { code: 'CANCELLED', label: '❌ ಹಬ್/ಗ್ರಾಹಕ ಕ್ಯಾನ್ಸಲ್', pillClass: 'status-pill-return' };
       }
       if (isOrderReturned(o)) {
-        return { code: 'RETURN', label: '🔄 ರಿಟರ್ನ್ ಆಗಿದೆ', pillClass: 'status-pill-return', stepClass: 'bad' };
+        return { code: 'RETURN', label: '🔄 ಹಬ್ ರಿಟರ್ನ್ (ಲೈವ್)', pillClass: 'status-pill-return' };
       }
       if (isOrderDelivered(o)) {
-        return { code: 'DELIVERED', label: '✅ ಡೆಲಿವರಿ ಸಕ್ಸಸ್ ಆಗಿದೆ', pillClass: 'status-pill-paid', stepClass: 'done' };
+        return { code: 'DELIVERED', label: '✅ ಡೆಲಿವರಿ ಸಕ್ಸಸ್', pillClass: 'status-pill-paid' };
       }
       if (isOrderTomorrow(o)) {
-        return { code: 'TOMORROW', label: '📅 ನಾಳೆಗೆ ಮುಂದೂಡಲಾಗಿದೆ (ಗ್ರಾಹಕರು ಇಲ್ಲ)', pillClass: 'status-pill-tomorrow', stepClass: 'warn' };
+        return { code: 'TOMORROW', label: '📅 ನಾಳೆ (ಹಬ್ ಲೈವ್)', pillClass: 'status-pill-tomorrow' };
+      }
+      if (isPickupCompleted(o) && !isDispatchedToLocalByMaster(o)) {
+        return { code: 'PICKED_UP', label: '✔ ಪಿಕಪ್ ಆಗಿದೆ (ಡೆಲಿವರಿಗೆ ಕಳಿಸಿ)', pillClass: 'status-pill-pickup' };
+      }
+      if (isPickupDispatched(o) && !isPickupCompleted(o)) {
+        return { code: 'PICKUP_SENT', label: '📥 ಪಿಕಪ್ OTP ಕಳಿಸಲಾಗಿದೆ (ಹಬ್)', pillClass: 'status-pill-pickup' };
+      }
+      if (o.hubReceivedBy || o.legStage === 'RECEIVED_AT_HUB') {
+        return { code: 'HUB_OK', label: '✔ ಹಬ್‌ಗೆ ಬಂದಿದೆ (OK)', pillClass: 'hub-ok-pill' };
       }
       if (o.deliveryBoySent || o.outForDelivery || o.localBoyDispatched || String(o.status || '').toUpperCase().includes('OUT_FOR_DELIVERY')) {
-        return { code: 'LOCAL_SENT', label: '🛵 ಡೆಲಿವರಿ ಬಾಯ್ ಕಳಿಸಿದ್ದಾರೆ (ಲೈವ್)', pillClass: 'mode-badge-local', stepClass: 'done' };
+        return { code: 'LOCAL_SENT', label: '🛵 ಬಾಯ್ ಡೆಲಿವರಿಯಲ್ಲಿ (ಲೈವ್)', pillClass: 'mode-badge-local' };
       }
       if (isDispatchedToLocalByMaster(o)) {
-        return { code: 'HUB_SENT', label: '🏢 ತಾಲೂಕು ಹಬ್‌ಗೆ ಹೋಗಿದೆ', pillClass: 'status-pill-pending', stepClass: 'done' };
+        return { code: 'HUB_SENT', label: '🏢 ತಾಲೂಕು ಹಬ್‌ಗೆ ಹೋಗಿದೆ', pillClass: 'status-pill-pending' };
       }
       if (String(o.deliveryMode || '').toUpperCase() === 'DTDC' || o.dtdcAwbNumber) {
-        return { code: 'DTDC', label: '📦 DTDC ರವಾನೆ', pillClass: 'mode-badge-dtdc', stepClass: 'done' };
+        return { code: 'DTDC', label: '📦 DTDC ರವಾನೆ', pillClass: 'mode-badge-dtdc' };
       }
-      return { code: 'PACKED', label: '📦 ಪ್ಯಾಕ್ ಆಗಿದೆ (ಹಬ್‌ಗೆ ಕಳಿಸಬೇಕು)', pillClass: 'status-pill-pending', stepClass: '' };
+      return { code: 'PACKED', label: '📦 ಪ್ಯಾಕ್ ಆಗಿದೆ (ಪಿಕಪ್ / ಹಬ್)', pillClass: 'status-pill-pending' };
     }
 
     function getOrderDeliveryCharge(o) {
@@ -550,6 +568,31 @@
       });
     }
 
+    function buildLiveTimelineHtml(o) {
+      const packedOk = isOrderPackedByShop(o);
+      const pickupSent = isPickupDispatched(o);
+      const pickupDone = isPickupCompleted(o);
+      const hubOk = isDispatchedToLocalByMaster(o);
+      const hubReceivedOk = Boolean(o.hubReceivedBy || o.legStage === 'RECEIVED_AT_HUB');
+      const boyOk = Boolean(o.deliveryBoySent || o.outForDelivery || o.localBoyDispatched || o.localBoyName || o.assignedDboyId);
+      const tomorrow = isOrderTomorrow(o);
+      const cancelled = isOrderCancelled(o);
+      const returned = isOrderReturned(o);
+      const delivered = isOrderDelivered(o);
+
+      return `
+        <div class="live-steps">
+          <span class="live-step ${packedOk ? 'done' : ''}">1. ಪ್ಯಾಕ್ ${packedOk ? '✔' : ''}</span>
+          <span class="live-step ${pickupDone ? 'pickup-done' : (pickupSent ? 'warn' : '')}">2. ಪಿಕಪ್ OTP ${pickupDone ? '✔' : (pickupSent ? '⏳' : '')}</span>
+          <span class="live-step ${hubOk ? 'done' : ''}">3. ಹಬ್ ${hubReceivedOk ? '✔✔' : (hubOk ? '✔' : '')}</span>
+          <span class="live-step ${boyOk ? 'done' : ''}">4. ಬಾಯ್ ${o.localBoyName || o.assignedDboyName ? '(' + (o.localBoyName || o.assignedDboyName) + ')' : (boyOk ? '✔' : '')}</span>
+          ${tomorrow ? `<span class="live-step warn">📅 ನಾಳೆ (ಹಬ್)</span>` : ''}
+          ${cancelled ? `<span class="live-step bad">❌ ಕ್ಯಾನ್ಸಲ್ (ಹಬ್)</span>` : ''}
+          ${returned ? `<span class="live-step bad">🔄 ರಿಟರ್ನ್ (ಹಬ್)</span>` : ''}
+          ${delivered ? `<span class="live-step done">✅ ಡೆಲಿವರಿ</span>` : ''}
+        </div>`;
+    }
+
     function processDataViews() {
       const packed = allOrders.filter(isOrderPackedByShop);
       renderOrders(packed);
@@ -560,40 +603,19 @@
       renderReturnsTab(allOrders);
     }
 
-    function buildLiveTimelineHtml(o) {
-      const packedOk = isOrderPackedByShop(o);
-      const hubOk = isDispatchedToLocalByMaster(o);
-      const boyOk = Boolean(o.deliveryBoySent || o.outForDelivery || o.localBoyDispatched || o.localBoyName);
-      const tomorrow = isOrderTomorrow(o);
-      const cancelled = isOrderCancelled(o);
-      const returned = isOrderReturned(o);
-      const delivered = isOrderDelivered(o);
-
-      return `
-        <div class="live-steps">
-          <span class="live-step ${packedOk ? 'done' : ''}">1. ಪ್ಯಾಕ್ ${packedOk ? '✔' : ''}</span>
-          <span class="live-step ${hubOk ? 'done' : ''}">2. ಹಬ್ ${hubOk ? '✔' : ''}</span>
-          <span class="live-step ${boyOk ? 'done' : ''}">3. ಬಾಯ್ ${o.localBoyName ? '(' + o.localBoyName + ')' : (boyOk ? '✔' : '')}</span>
-          ${tomorrow ? `<span class="live-step warn">📅 ನಾಳೆ</span>` : ''}
-          ${cancelled ? `<span class="live-step bad">❌ ಕ್ಯಾನ್ಸಲ್</span>` : ''}
-          ${returned ? `<span class="live-step bad">🔄 ರಿಟರ್ನ್</span>` : ''}
-          ${delivered ? `<span class="live-step done">✅ ಡೆಲಿವರಿ</span>` : ''}
-        </div>`;
-    }
-
     function renderLocalDeliveryBoyQueue(sourceOrders = allOrders.filter(isOrderPackedByShop)) {
       const el = document.getElementById('localDeliveryBoyQueueContainer');
       if (!el) return;
       const f = normalizeRegionText(document.getElementById('localBoyQueueFilter')?.value || '');
       const list = sourceOrders
-        .filter(o => (isDispatchedToLocalByMaster(o) || isOrderCancelled(o) || isOrderReturned(o) || isOrderTomorrow(o)) && !isOrderDelivered(o))
+        .filter(o => (isDispatchedToLocalByMaster(o) || isPickupDispatched(o) || isPickupCompleted(o)) && !isOrderDelivered(o))
         .filter(o => {
           if (!f) return true;
           const loc = getShopLocationInfo(o);
-          return normalizeRegionText(loc.shopTaluk).includes(f) || String(o.orderId || o.id).toLowerCase().includes(f);
+          return normalizeRegionText(loc.shopTaluk).includes(f) || normalizeRegionText(loc.custTaluk).includes(f) || String(o.orderId || o.id).toLowerCase().includes(f);
         }).sort(sortNewFirst);
 
-      if (!list.length) { el.innerHTML = '<div style="color:#555;">ಬಾಕಿ ಹಬ್ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</div>'; return; }
+      if (!list.length) { el.innerHTML = '<div style="color:#555;">ಪಿಕಪ್ / ಹಬ್‌ಗೆ ಕಳುಹಿಸಿದ ಬಾಕಿ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</div>'; return; }
       el.innerHTML = list.map(o => {
         const loc = getShopLocationInfo(o);
         const st = getLiveOrderState(o);
@@ -603,8 +625,7 @@
             <span class="${st.pillClass}">${st.label}</span>
           </div>
           ${o.productName || ''} (₹${getOrderItemOnlyPrice(o)})<br>
-          <b>📍 ತಾಲೂಕು:</b> ${o.assignedTaluk || loc.shopTaluk} | <b>ಹಬ್ ID:</b> ${o.deliveryBoyId || 'N/A'} (${o.assignedDeliveryBoyName || ''})
-          ${o.localBoyName ? ` | <b>ಬಾಯ್:</b> ${o.localBoyName}` : ''}
+          <b>📥 ಪಿಕಪ್ ತಾಲೂಕು:</b> ${o.pickupTaluk || loc.shopTaluk} ${o.pickupOtp ? `| <b>OTP:</b> ${o.pickupOtp}` : ''} | <b>🚚 ಡೆಲಿವರಿ ತಾಲೂಕು:</b> ${o.assignedTaluk || loc.custTaluk || loc.shopTaluk}
           ${buildLiveTimelineHtml(o)}
         </div>`;
       }).join('');
@@ -616,11 +637,11 @@
       const activeOrders = (list || []).filter(o => !isOrderDelivered(o)).sort(sortNewFirst);
       const validOrders = activeOrders.filter(o => !isOrderCancelled(o) && !isOrderReturned(o));
       const totalDel = validOrders.reduce((s, o) => s + getOrderDeliveryCharge(o), 0);
-      const cancelCount = activeOrders.filter(o => isOrderCancelled(o) || isOrderReturned(o)).length;
-      const tomorrowCount = activeOrders.filter(isOrderTomorrow).length;
+      const pickupActiveCount = activeOrders.filter(o => isPickupDispatched(o) || isPickupCompleted(o)).length;
+      const hubSentCount = activeOrders.filter(isDispatchedToLocalByMaster).length;
 
       if (summary) {
-        summary.innerHTML = `<b>📦 ಬಾಕಿ:</b> ${validOrders.length} &nbsp;|&nbsp; <b>📅 ನಾಳೆ:</b> ${tomorrowCount} &nbsp;|&nbsp; <b>❌ ಕ್ಯಾನ್ಸಲ್/ರಿಟರ್ನ್:</b> ${cancelCount} &nbsp;|&nbsp; <b>💰 ಡೆಲಿವರಿ ಚಾರ್ಜ್:</b> ₹${totalDel}`;
+        summary.innerHTML = `<b>📦 ಬಾಕಿ:</b> ${validOrders.length} &nbsp;|&nbsp; <b>📥 ಪಿಕಪ್ ಲೈವ್:</b> ${pickupActiveCount} &nbsp;|&nbsp; <b>🏢 ಹಬ್ ಡೆಲಿವರಿ:</b> ${hubSentCount} &nbsp;|&nbsp; <b>💰 ಡೆಲಿವರಿ ಚಾರ್ಜ್:</b> ₹${totalDel}`;
       }
 
       if (!activeOrders.length) {
@@ -630,27 +651,53 @@
 
       container.innerHTML = activeOrders.map(o => {
         const loc = getShopLocationInfo(o);
-        const hubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
+        const shopHubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
+        const custHubs = findStrictTalukHubs(loc.custTaluk || loc.shopTaluk, loc.custDistrict || loc.shopDistrict);
         const mode = o.deliveryMode || '';
         const itemPrice = getOrderItemOnlyPrice(o);
         const delCharge = getOrderDeliveryCharge(o);
-        const otp = o.dtdcOtp || o.pickupOtp || '4821';
+        const otp = o.dtdcOtp || o.pickupOtp || String(Math.floor(1000 + Math.random() * 9000));
         const sentLocal = isDispatchedToLocalByMaster(o);
+        const pickupSent = isPickupDispatched(o);
+        const pickupDone = isPickupCompleted(o);
         const state = getLiveOrderState(o);
 
-        const hubStatusBadge = hubs.length
-          ? `<span class="hub-ok-pill">✔ ಹಬ್ ID ಇದೆ (${hubs.map(h => `${getHubId(h)} - ${h.taluk || loc.shopTaluk}`).join(', ')})</span>`
-          : `<span class="status-pill-pending">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ಆನ್ ಇಲ್ಲ</span>`;
+        const pickupHubOpts = shopHubs.length
+          ? shopHubs.map(h => `<option value="${getHubId(h)}" ${String(o.pickupHubId) === getHubId(h) ? 'selected' : ''}>✔ ಪಿಕಪ್ ಹಬ್ ${getHubId(h)} • ${h.name || 'Hub'} (${h.taluk || ''})</option>`).join('')
+          : `<option value="">❌ ಈ ತಾಲೂಕಿಗೆ ಪಿಕಪ್ ಹಬ್ ಇಲ್ಲ</option>`;
 
-        const hubOpts = hubs.length
-          ? hubs.map(h => `<option value="${getHubId(h)}" ${String(o.deliveryBoyId) === getHubId(h) ? 'selected' : ''}>✔ ಹಬ್ ID: ${getHubId(h)} • ${h.name || 'Hub'} (${h.taluk || ''})</option>`).join('')
-          : `<option value="">❌ ಹಬ್ ID ನೋಂದಣಿಯಾಗಿಲ್ಲ</option>`;
+        const delHubOpts = custHubs.length
+          ? custHubs.map(h => `<option value="${getHubId(h)}" ${String(o.deliveryBoyId) === getHubId(h) ? 'selected' : ''}>✔ ಹಬ್ ID: ${getHubId(h)} • ${h.name || 'Hub'} (${h.taluk || ''})</option>`).join('')
+          : `<option value="">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ಇಲ್ಲ</option>`;
+
+        const pickupBoxHtml = `
+          <div style="background:#f3e5f5; padding:8px; border-radius:6px; margin-top:7px; border:1px solid #ce93d8;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+              <b>📥 ಅಂಗಡಿ ತಾಲೂಕು ಪಿಕಪ್ (${loc.shopTaluk || 'N/A'}):</b>
+              <span class="status-pill-pickup">OTP: ${otp}</span>
+            </div>
+            ${pickupDone
+              ? `<div style="background:#fff; padding:6px; border-radius:4px; margin-top:5px; color:#4a148c; font-weight:700;">✔ ಪಿಕಪ್ ಆಗಿದೆ (OTP OK) — ಹಬ್: ${o.pickupHubName || o.pickupHubId || ''}</div>`
+              : `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
+                  <select id="pickup_hub_select_${o.id}" style="width:100%; padding:5px; border:1px solid #6a1b9a; border-radius:4px; background:#fff;">
+                    ${pickupHubOpts}
+                  </select>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button class="btn btn-pickup" style="flex:1;" onclick="dispatchOrderForPickup('${o.id}','${otp}')">
+                      ${pickupSent ? '🔁 ಪಿಕಪ್ OTP ಮರುಕಳಿಸಿ' : '📥 ಪಿಕಪ್ ಮಾಡಿ (ಹಬ್‌ಗೆ ಕಳಿಸಿ)'}
+                    </button>
+                    <input type="text" id="pickup_otp_input_${o.id}" maxlength="4" inputmode="numeric" placeholder="OTP ಹಾಕಿ" style="width:76px; padding:5px; border:1px solid #6a1b9a; border-radius:4px; text-align:center; font-weight:bold; background:#fff;">
+                    <button class="btn btn-success" onclick="verifyPickupOtpMaster('${o.id}','${otp}')">✔ ಪಿಕಪ್ OK</button>
+                  </div>
+                </div>`
+            }
+          </div>`;
 
         let shipHtml = `
           <div style="background:#f0f4f8; padding:8px; border-radius:6px; margin-top:7px;">
-            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ:</b>
+            <b>🚚 ಡೆಲಿವರಿ ವಿಧಾನ (ಗ್ರಾಹಕ ತಾಲೂಕು: ${loc.custTaluk || loc.shopTaluk || 'N/A'}):</b>
             <div style="display:flex; gap:6px; margin-top:6px;">
-              <button class="btn btn-primary" style="flex:1;" onclick="setOrderDeliveryMode('${o.id}','LOCAL','${otp}')">🏢 ತಾಲೂಕು ಹಬ್</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="setOrderDeliveryMode('${o.id}','LOCAL','${otp}')">🏢 ತಾಲೂಕು ಹಬ್ (ಡೆಲಿವರಿ)</button>
               <button class="btn btn-warning" style="flex:1;" onclick="setOrderDeliveryMode('${o.id}','DTDC','${otp}')">📦 DTDC</button>
             </div>
           </div>`;
@@ -659,24 +706,19 @@
           shipHtml = `
             <div style="background:#e8f5e9; padding:8px; border-radius:6px; margin-top:7px; border:1px solid #a5d6a7;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                <b>🏢 ತಾಲೂಕು ಹಬ್ ಲಾಕ್ (${loc.shopTaluk || 'N/A'}):</b>
-                ${hubStatusBadge}
+                <b>🏢 ಡೆಲಿವರಿ ಹಬ್ ಲಾಕ್ (${loc.custTaluk || loc.shopTaluk || 'N/A'}):</b>
+                ${custHubs.length ? `<span class="hub-ok-pill">✔ ಹಬ್ ID ಇದೆ</span>` : `<span class="status-pill-pending">❌ ಹಬ್ ID ಇಲ್ಲ</span>`}
               </div>
               ${sentLocal
-                ? `<div style="background:#fff; padding:6px; border-radius:4px; margin-top:5px; color:#1b5e20; font-weight:700;">✅ ${o.assignedDeliveryBoyName} (ID: ${o.deliveryBoyId})</div>`
+                ? `<div style="background:#fff; padding:6px; border-radius:4px; margin-top:5px; color:#1b5e20; font-weight:700;">✅ ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ: ${o.assignedDeliveryBoyName} (ID: ${o.deliveryBoyId})</div>`
                 : `<div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
                     <select id="local_boy_select_${o.id}" style="width:100%; padding:6px; border:1px solid #2e7d32; border-radius:4px; background:#fff;">
-                      ${hubs.length > 1 ? `<option value="ALL_TALUK">✔ ಈ ತಾಲೂಕಿನ ಎಲ್ಲಾ ಹಬ್ IDಗಳಿಗೆ (${hubs.map(getHubId).join(', ')})</option>` : ''}
-                      ${hubOpts}
+                      ${custHubs.length > 1 ? `<option value="ALL_TALUK">✔ ಈ ತಾಲೂಕಿನ ಎಲ್ಲಾ ಹಬ್ IDಗಳಿಗೆ (${custHubs.map(getHubId).join(', ')})</option>` : ''}
+                      ${delHubOpts}
                     </select>
-                    <button class="btn btn-success" style="width:100%; padding:7px;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಒಂದೇ ಕ್ಲಿಕ್ — ಈ ತಾಲೂಕಿನ ಹಬ್‌ಗೆ ಕಳಿಸಿ</button>
+                    <button class="btn btn-success" style="width:100%; padding:7px;" onclick="dispatchOrderToLocalDeliveryBoy('${o.id}')">🚀 ಒಂದೇ ಕ್ಲಿಕ್ — ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳಿಸಿ</button>
                   </div>`
               }
-              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">
-                <button class="btn btn-warning" style="flex:1;" onclick="markOrderTomorrow('${o.id}')">📅 ನಾಳೆ</button>
-                <button class="btn btn-danger" style="flex:1;" onclick="markOrderReturnedLive('${o.id}')">🔄 ರಿಟರ್ನ್</button>
-                <button class="btn btn-dark" style="flex:1;" onclick="completeFinalDeliverySuccess('${o.id}')">✔ ಡೆಲಿವರಿ ಸಕ್ಸಸ್</button>
-              </div>
             </div>`;
         } else if (mode === 'DTDC') {
           shipHtml = `
@@ -686,11 +728,10 @@
                 <input type="text" id="awb_${o.id}" value="${o.dtdcAwbNumber || ''}" placeholder="AWB ನಂಬರ್" style="flex:1; padding:6px; border:1px solid #ccc; border-radius:4px;">
                 <button class="btn btn-success" onclick="saveDtdcAwb('${o.id}')">✔ ಓಕೆ</button>
               </div>
-              <button class="btn btn-dark" style="width:100%; margin-top:6px;" onclick="completeFinalDeliverySuccess('${o.id}')">✔ ಮಾಸ್ಟರ್ ಕನ್‌ಫರ್ಮ್ ಡೆಲಿವರಿ</button>
             </div>`;
         }
 
-        const borderCol = state.code === 'CANCELLED' || state.code === 'RETURN' ? 'var(--danger)' : (state.code === 'TOMORROW' ? '#673ab7' : 'var(--success)');
+        const borderCol = (sentLocal && (state.code === 'CANCELLED' || state.code === 'RETURN')) ? 'var(--danger)' : (pickupDone ? 'var(--pickup)' : 'var(--success)');
 
         return `
           <div class="card-box" style="border-left:4px solid ${borderCol};">
@@ -703,10 +744,52 @@
             <b>${o.productName || ''}</b> (₹${itemPrice} + ₹${delCharge})<br>
             <b>🏪 ಅಂಗಡಿ:</b> ${loc.shopName} (ID: ${loc.shopId}) • <b>ತಾಲೂಕು:</b> ${loc.shopTaluk || '-'} • <b>ಜಿಲ್ಲೆ:</b> ${loc.shopDistrict || '-'} • <b>ಊರು:</b> ${loc.shopVillage || '-'}<br>
             <b>🛍️ ಗ್ರಾಹಕರು:</b> ${loc.custName} (${loc.custPhone}) • <b>ತಾಲೂಕು:</b> ${loc.custTaluk || '-'} • <b>ಜಿಲ್ಲೆ:</b> ${loc.custDistrict || '-'} • <b>ಊರು:</b> ${loc.custVillage || '-'}
-            ${o.deliveryBoyReason ? `<div style="margin-top:4px; color:#4527a0; font-weight:700;">📝 ಡೆಲಿವರಿ ಬಾಯ್ ಮಾಹಿತಿ: ${o.deliveryBoyReason}</div>` : ''}
+            ${o.localDeliveryStatus ? `<div style="margin-top:4px; color:#0d47a1; font-weight:700;">📡 ಹಬ್ ಲೈವ್ ಸ್ಥಿತಿ: ${o.localDeliveryStatus}</div>` : ''}
+            ${pickupBoxHtml}
             ${shipHtml}
           </div>`;
       }).join('');
+    }
+
+    async function dispatchOrderForPickup(orderId, otp) {
+      const o = allOrders.find(x => x.id === orderId) || {};
+      const loc = getShopLocationInfo(o);
+      const hubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
+      if (!hubs.length) { alert(`❌ "${loc.shopTaluk || 'ಈ'}" ಅಂಗಡಿ ತಾಲೂಕಿಗೆ ಸಕ್ರಿಯ ಹಬ್ ID ಇಲ್ಲ.`); return; }
+      const sel = document.getElementById(`pickup_hub_select_${orderId}`)?.value || getHubId(hubs[0]);
+      const chosen = hubs.find(h => getHubId(h) === String(sel)) || hubs[0];
+      const hubId = getHubId(chosen);
+
+      await window.updateDoc(window.doc(window.db, "orders", orderId), {
+        masterDispatchedToPickup: true,
+        pickupSentToHub: true,
+        pickupStatus: 'PICKUP_REQUESTED',
+        pickupTaluk: loc.shopTaluk,
+        pickupDistrict: loc.shopDistrict,
+        pickupHubId: hubId,
+        pickupHubName: `${chosen.name || 'Hub'} (${chosen.taluk || ''})`,
+        pickupOtp: String(otp),
+        localDeliveryStatus: `ಪಿಕಪ್ OTP ಕಳಿಸಲಾಗಿದೆ (${chosen.taluk || loc.shopTaluk} ಹಬ್)`,
+        updatedAt: window.serverTimestamp()
+      });
+      alert(`📥 ${chosen.name || 'Hub'} (ID: ${hubId}) ಹಬ್‌ಗೆ ಪಿಕಪ್ OTP (${otp}) ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ!`);
+    }
+
+    async function verifyPickupOtpMaster(orderId, expectedOtp) {
+      const entered = (document.getElementById(`pickup_otp_input_${orderId}`)?.value || '').trim();
+      if (!entered || entered !== String(expectedOtp)) {
+        alert("❌ ತಪ್ಪಾದ ಪಿಕಪ್ OTP! ಸರಿಯಾದ 4-ಅಂಕಿಯ OTP ಹಾಕಿ.");
+        return;
+      }
+      await window.updateDoc(window.doc(window.db, "orders", orderId), {
+        pickupCompleted: true,
+        pickupOtpVerified: true,
+        pickupStatus: 'PICKED_UP',
+        pickedUpAtMs: Date.now(),
+        localDeliveryStatus: 'ಪಿಕಪ್ ಆಗಿದೆ (OTP OK) — ಡೆಲಿವರಿಗೆ ಸಿದ್ಧ',
+        updatedAt: window.serverTimestamp()
+      });
+      alert("✅ ಪಿಕಪ್ OTP ದೃಢಪಟ್ಟಿದೆ! ಈಗ ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಬಹುದು.");
     }
 
     function renderDeliveredHistory(list) {
@@ -732,10 +815,13 @@
     async function setOrderDeliveryMode(orderId, mode, otp) {
       const o = allOrders.find(x => x.id === orderId) || {};
       const loc = getShopLocationInfo(o);
-      const hubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
+      const targetTaluk = loc.custTaluk || loc.shopTaluk;
+      const targetDist = loc.custDistrict || loc.shopDistrict;
+      const hubs = findStrictTalukHubs(targetTaluk, targetDist);
       const payload = {
         deliveryMode: mode, shopTaluk: loc.shopTaluk, shopDistrict: loc.shopDistrict,
-        assignedTaluk: loc.shopTaluk, assignedDistrict: loc.shopDistrict, updatedAt: window.serverTimestamp()
+        assignedTaluk: targetTaluk, assignedDistrict: targetDist, pickupOtp: String(otp),
+        updatedAt: window.serverTimestamp()
       };
       if (mode === 'DTDC') { payload.dtdcOtp = otp; payload.masterDispatchedToLocal = false; }
       else payload.targetDeliveryBoyIds = hubs.map(getHubId);
@@ -745,8 +831,10 @@
     async function dispatchOrderToLocalDeliveryBoy(orderId) {
       const o = allOrders.find(x => x.id === orderId) || {};
       const loc = getShopLocationInfo(o);
-      const hubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
-      if (!hubs.length) { alert(`❌ "${loc.shopTaluk || 'ಈ'}" ತಾಲೂಕಿಗೆ ಸಕ್ರಿಯ ಹಬ್ ID ಇಲ್ಲ.`); return; }
+      const targetTaluk = loc.custTaluk || loc.shopTaluk;
+      const targetDist = loc.custDistrict || loc.shopDistrict;
+      const hubs = findStrictTalukHubs(targetTaluk, targetDist);
+      if (!hubs.length) { alert(`❌ "${targetTaluk || 'ಈ'}" ತಾಲೂಕಿಗೆ ಸಕ್ರಿಯ ಹಬ್ ID ಇಲ್ಲ.`); return; }
       const sel = document.getElementById(`local_boy_select_${orderId}`)?.value || getHubId(hubs[0]);
       let chosen = hubs[0], targetIds = hubs.map(getHubId);
       if (sel && sel !== 'ALL_TALUK') {
@@ -756,43 +844,12 @@
       const chosenId = getHubId(chosen);
       await window.updateDoc(window.doc(window.db, "orders", orderId), {
         deliveryMode: 'LOCAL', masterDispatchedToLocal: true, sentToLocalDeliveryBoy: true,
-        localDeliveryStatus: 'ತಾಲೂಕು ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
-        shopTaluk: loc.shopTaluk, shopDistrict: loc.shopDistrict, assignedTaluk: loc.shopTaluk, assignedDistrict: loc.shopDistrict,
+        localDeliveryStatus: 'ತಾಲೂಕು ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+        shopTaluk: loc.shopTaluk, shopDistrict: loc.shopDistrict, assignedTaluk: targetTaluk, assignedDistrict: targetDist,
         deliveryBoyId: chosenId, assignedDeliveryBoyName: `${chosen.name || 'Hub'} (${chosen.taluk || ''})`,
         targetDeliveryBoyIds: targetIds, dispatchedToLocalAt: Date.now(), updatedAt: window.serverTimestamp()
       });
-      alert(`✅ ${chosen.name || 'Hub'} (ID: ${chosenId}) ಹಬ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ!`);
-    }
-
-    async function markOrderTomorrow(orderId) {
-      await window.updateDoc(window.doc(window.db, "orders", orderId), {
-        status: 'TOMORROW',
-        deliveryTomorrow: true,
-        rescheduledTomorrow: true,
-        localDeliveryStatus: 'ನಾಳೆಗೆ ಮುಂದೂಡಲಾಗಿದೆ',
-        deliveryBoyReason: 'ಗ್ರಾಹಕರು ಇರಲಿಲ್ಲ — ನಾಳೆ ಡೆಲಿವರಿ',
-        updatedAt: window.serverTimestamp()
-      });
-    }
-
-    async function markOrderReturnedLive(orderId) {
-      await window.updateDoc(window.doc(window.db, "orders", orderId), {
-        status: 'RETURNED',
-        isReturned: true,
-        isDelivered: false,
-        delivered: false,
-        deliverySuccess: false,
-        localDeliveryStatus: 'ರಿಟರ್ನ್ ಆಗಿದೆ',
-        updatedAt: window.serverTimestamp()
-      });
-    }
-
-    async function completeFinalDeliverySuccess(orderId) {
-      await window.updateDoc(window.doc(window.db, "orders", orderId), {
-        deliverySuccess: true, isDelivered: true, delivered: true, status: 'DELIVERED',
-        deliveryTomorrow: false, rescheduledTomorrow: false, isReturned: false,
-        paymentStatus: 'SUCCESS', completedAtMs: Date.now(), completedAt: window.serverTimestamp()
-      });
+      alert(`✅ ${chosen.name || 'Hub'} (ID: ${chosenId}) ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಆರ್ಡರ್ ಕಳುಹಿಸಲಾಗಿದೆ!`);
     }
 
     async function saveDtdcAwb(orderId) {
@@ -854,8 +911,8 @@
         );
 
         const hubOrders = allOrders.filter(o =>
-          isDispatchedToLocalByMaster(o) && (
-            String(o.deliveryBoyId) === hubId ||
+          (isDispatchedToLocalByMaster(o) || isPickupDispatched(o) || isPickupCompleted(o)) && (
+            String(o.deliveryBoyId) === hubId || String(o.pickupHubId) === hubId ||
             (Array.isArray(o.targetDeliveryBoyIds) && o.targetDeliveryBoyIds.includes(hubId)) ||
             (hubTalukNorm && normalizeRegionText(o.assignedTaluk || o.shopTaluk) === hubTalukNorm)
           )
@@ -1228,10 +1285,14 @@
     }
 
     function renderReturnsTab(orders) {
-      const ret = orders.filter(o => isOrderReturned(o) || isOrderCancelled(o) || o.isExchange);
+      const ret = orders.filter(o => isDispatchedToLocalByMaster(o) && (isOrderReturned(o) || isOrderCancelled(o) || o.isExchange));
+      if (!ret.length) {
+        document.getElementById('returnsListContainer').innerHTML = '<p style="text-align:center;color:#777;">ಹಬ್‌ನಿಂದ ಬಂದ ರಿಟರ್ನ್ / ಕ್ಯಾನ್ಸಲ್ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</p>';
+        return;
+      }
       document.getElementById('returnsListContainer').innerHTML = ret.map(o => {
         const st = getLiveOrderState(o);
-        return `<div class="card-box" style="border-left:4px solid var(--danger);"><span class="${st.pillClass}">${st.label}</span> <b>${o.orderId || o.id}</b> — ${o.productName || ''} • ₹${o.totalPrice || 0} <button class="btn btn-success" onclick="markReturnPaymentSuccess('${o.id}')">✔ Paid OK</button></div>`;
+        return `<div class="card-box" style="border-left:4px solid var(--danger);"><span class="${st.pillClass}">${st.label}</span> <b>${o.orderId || o.id}</b> — ${o.productName || ''} • ₹${o.totalPrice || 0} ${o.refundPaymentSuccess ? '<span class="status-pill-paid">Paid OK</span>' : `<button class="btn btn-success" onclick="markReturnPaymentSuccess('${o.id}')">✔ Paid OK</button>`}</div>`;
       }).join('');
     }
     async function markReturnPaymentSuccess(id) { await window.updateDoc(window.doc(window.db, "orders", id), { refundPaymentSuccess: true, returnPaymentStatus: 'SUCCESS' }); }
