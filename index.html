@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ಮಾಸ್ಟರ್ ಅಡ್ಮಿನ್ ಪ್ಯಾನಲ್ | Namma Ooru Shopping Master Panel</title>
-  <meta name="keywords" content="ನಮ್ಮ ಊರು ಶಾಪಿಂಗ್, Namma Ooru Shopping Master Panel, Dual Delivery System Shahapur">
+  <title>ಪುನಂ ಮಾಸ್ಟರ್ ಚಾನಲ್ | Namma Ooru Shopping Master Panel</title>
+  <meta name="keywords" content="ಪುನಂ ಮಾಸ್ಟರ್ ಚಾನಲ್, ನಮ್ಮ ಊರು ಶಾಪಿಂಗ್, Namma Ooru Shopping Master Panel, Dual Delivery System Shahapur">
   <meta name="google-site-verification" content="ZgEiG1KeQR2v__zpU2O3CpOBqjORyCDkBn5yInF902c" />
 
   <link rel="icon" type="image/png" sizes="192x192" href="logo.png">
@@ -127,7 +127,7 @@
 
   <div id="splashScreen">
     <div class="splash-logo-box"><img src="logo.png" alt="Logo" onerror="this.src='https://via.placeholder.com/150/1e88e5/ffffff?text=MASTER'"></div>
-    <div class="splash-text">👑 ನಮ್ಮ ಊರು ಶಾಪಿಂಗ್ ಮಾಸ್ಟರ್ ಪ್ಯಾನೆಲ್</div>
+    <div class="splash-text">👑 ಪುನಂ ಮಾಸ್ಟರ್ ಚಾನಲ್</div>
   </div>
 
   <div id="authOverlay">
@@ -154,7 +154,7 @@
 
   <div class="container">
     <header>
-      <h2 style="font-size: 1.05rem;">👑 ಮಾಸ್ಟರ್ ಪ್ಯಾನೆಲ್</h2>
+      <h2 style="font-size: 1.05rem;">👑 ಪುನಂ ಮಾಸ್ಟರ್ ಚಾನಲ್</h2>
       <button id="topInstallBtn" onclick="triggerInstallApp()" class="install-btn" style="display:none;">📲 ಇನ್‌ಸ್ಟಾಲ್</button>
     </header>
 
@@ -236,7 +236,7 @@
   </div>
 
   <script>
-    let allShops = [], allProducts = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [];
+    let allShops = [], allProducts = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [], allShopConfirmations = [];
     let deferredPrompt = null, currentModalSrc = '', currentModalTitle = 'Document';
     const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
 
@@ -431,6 +431,10 @@
         allSettlementRequests = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         renderSettlementRequests();
         renderDeliveryBoys(allDeliveryBoys);
+      });
+      safeSnap("shop_payout_confirmations", snap => {
+        allShopConfirmations = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+        renderShops(allShops);
       });
       safeSnap("products", snap => {
         allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -801,6 +805,44 @@
       alert(`✅ ${name} (ID: ${hubId}) ನಮಗೆ ಬರುವ ಪೇಮೆಂಟ್ OK — ಈಗ ₹0!`);
     }
 
+    function isShopMembershipActive(shop) {
+      const sId = getShopId(shop);
+      const conf = allShopConfirmations.find(c => String(c.shopId) === sId && c.type === 'MEMBERSHIP');
+      if (conf && typeof conf.membershipApproved === 'boolean') return conf.membershipApproved;
+      return Boolean(
+        shop?.membershipApproved === true || shop?.isMember === true || shop?.hasMembership === true ||
+        shop?.permissionGranted === true || shop?.canUpload === true || String(shop?.membershipStatus || '').toUpperCase() === 'APPROVED'
+      );
+    }
+
+    async function toggleShopMembershipPermission(docId, sId, shopName, approve) {
+      const payload = {
+        membershipApproved: approve,
+        membershipStatus: approve ? 'APPROVED' : 'PENDING',
+        isMember: approve,
+        hasMembership: approve,
+        permissionGranted: approve,
+        canUpload: approve,
+        membershipUpdatedAtMs: Date.now(),
+        updatedAt: window.serverTimestamp()
+      };
+      await window.updateDoc(window.doc(window.db, "shop_owners", docId), payload).catch(() => {});
+      await window.setDoc(window.doc(window.db, "shop_memberships", String(sId)), {
+        shopId: String(sId),
+        shopName: shopName || 'ಅಂಗಡಿ',
+        ...payload
+      }, { merge: true }).catch(() => {});
+      await window.setDoc(window.doc(window.db, "shop_payout_confirmations", `${sId}_membership`), {
+        shopId: String(sId),
+        shopName: shopName || 'ಅಂಗಡಿ',
+        type: 'MEMBERSHIP',
+        membershipApproved: approve,
+        status: approve ? 'APPROVED' : 'PENDING',
+        updatedAtMs: Date.now()
+      }, { merge: true }).catch(() => {});
+      alert(approve ? `✅ ${shopName} (ID: ${sId}) ಅವರಿಗೆ ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಕೊಡಲಾಗಿದೆ!` : `⏸️ ${shopName} (ID: ${sId}) ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ.`);
+    }
+
     function renderShops(list) {
       const c = document.getElementById('shopsListContainer');
       if (!list.length) { c.innerHTML = '<p style="text-align:center;color:#777;">ಅಂಗಡಿ ಮಾಲೀಕರಿಲ್ಲ.</p>'; return; }
@@ -815,11 +857,25 @@
         const net = Math.max(0, sales - ret);
         const commissionAmount = Math.round(net * comm / 100);
         const payoutBeforeOffset = Math.max(0, net - commissionAmount);
-        const settledPaid = Number(s.settledShopAmount || 0);
-        const due = Math.max(0, payoutBeforeOffset - settledPaid);
 
+        const latestPayoutReq = allShopConfirmations
+          .filter(x => String(x.shopId) === sId && x.type === 'PAYOUT')
+          .sort((a, b) => (b.sentAtMs || 0) - (a.sentAtMs || 0))[0];
+
+        const settledPaid = Number(s.settledShopAmount || 0);
+        const rawDue = Math.max(0, payoutBeforeOffset - settledPaid);
+        const awaitingShopConfirm = Boolean(latestPayoutReq && latestPayoutReq.status === 'PENDING_CONFIRMATION');
+        const due = awaitingShopConfirm ? 0 : rawDue;
+
+        const memberActive = isShopMembershipActive(s);
         const shopPhoto = s.shopPhoto || s.photo || s.imageUrl || s.logo || '';
         const phone = s.phone || s.mobile || s.ownerPhone || '';
+
+        const payoutStatusPill = awaitingShopConfirm
+          ? `<span class="status-pill-pending">⏳ ಅಂಗಡಿ OK ಕಾಯುತ್ತಿದೆ (₹${latestPayoutReq.amount || rawDue})</span>`
+          : (due === 0
+              ? `<span class="status-pill-paid">✔ ಪೇಮೆಂಟ್ ₹0</span>`
+              : `<span class="status-pill-pending">⏳ ಬಾಕಿ ₹${due}</span>`);
 
         return `
           <div class="card-box" style="border-left:4px solid var(--secondary);">
@@ -828,11 +884,20 @@
               <div style="flex:1;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                   <b>${s.shopName || 'ಅಂಗಡಿ'}</b>
-                  <span class="${due === 0 ? 'status-pill-paid' : 'status-pill-pending'}">${due === 0 ? '✔ ಪೇಮೆಂಟ್ ₹0' : '⏳ ಬಾಕಿ ₹' + due}</span>
+                  ${payoutStatusPill}
                 </div>
                 <div style="font-size:0.75rem; color:#455a64;">ID: <b>${sId}</b> • ${s.taluk || '-'} (${s.district || '-'}, ${s.village || '-'})</div>
                 <div style="font-size:0.75rem; margin-top:2px;">📞 <b>${phone || 'ನಂಬರ್ ಇಲ್ಲ'}</b> ${phone ? `<a class="btn btn-call" style="padding:2px 8px; margin-left:4px;" href="tel:${phone}">📞 ಕಾಲ್</a>` : ''}</div>
               </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#f0f4f8; padding:6px 8px; border-radius:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <span style="font-size:0.75rem; font-weight:700;">
+                ${memberActive ? '🟢 ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಆನ್' : '🔴 ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಬಾಕಿ'}
+              </span>
+              <button class="btn ${memberActive ? 'btn-warning' : 'btn-primary'}" onclick="toggleShopMembershipPermission('${s.docId}','${sId}','${(s.shopName || 'ಅಂಗಡಿ').replace(/'/g, '')}',${!memberActive})">
+                ${memberActive ? '⏸️ ಮೆಂಬರ್ಶಿಪ್ ಆಫ್' : '🎫 ಮೆಂಬರ್ಶಿಪ್ ಕೊಡಿ'}
+              </button>
             </div>
 
             <div class="metrics-grid-3">
@@ -849,7 +914,7 @@
             <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
               <input type="number" id="comm_input_${s.docId}" value="${comm}" min="0" max="100" style="width:68px; padding:5px; border:1px solid #bbb; border-radius:4px; text-align:center; font-weight:bold;">
               <button class="btn btn-primary" onclick="saveShopCommission('${s.docId}','${sId}')">💾 %</button>
-              <button class="btn btn-success" style="flex:1;" onclick="payShopOwnerNow('${s.docId}','${sId}','${s.shopName || 'ಅಂಗಡಿ'}',${payoutBeforeOffset})">✔ ಪೇಮೆಂಟ್ OK (₹${due})</button>
+              <button class="btn btn-success" style="flex:1;" onclick="payShopOwnerNow('${s.docId}','${sId}','${(s.shopName || 'ಅಂಗಡಿ').replace(/'/g, '')}',${payoutBeforeOffset},${rawDue})">✔ ಪೇಮೆಂಟ್ OK (₹${due})</button>
               <button class="btn btn-danger" onclick="deleteRecord('shop_owners','${s.docId}','ಅಂಗಡಿ')">🗑️</button>
             </div>
           </div>`;
@@ -867,22 +932,40 @@
       alert(`✅ ಅಂಗಡಿ ID ${sId} ಕಮಿಷನ್ ${pct}% ಸೇವ್ & ಸಿಂಕ್ ಆಗಿದೆ!`);
     }
 
-    async function payShopOwnerNow(docId, sId, name, payoutBeforeOffset) {
+    async function payShopOwnerNow(docId, sId, name, payoutBeforeOffset, rawDue) {
+      const paidAmount = Number(rawDue ?? payoutBeforeOffset ?? 0);
+      const reqId = `${sId}_payout_request`;
+      await window.setDoc(window.doc(window.db, "shop_payout_confirmations", reqId), {
+        shopId: String(sId),
+        shopName: name,
+        type: 'PAYOUT',
+        amount: paidAmount,
+        targetSettledAmount: Number(payoutBeforeOffset || 0),
+        message: 'ನಿಮಗೆ ಪೇಮೆಂಟ್ ಆಗಿದೆ — ದಯವಿಟ್ಟು ಕನ್‌ಫರ್ಮ್ (OK) ಮಾಡಿ.',
+        status: 'PENDING_CONFIRMATION',
+        shopConfirmed: false,
+        masterConfirmed: false,
+        sentAtMs: Date.now(),
+        updatedAt: window.serverTimestamp()
+      }, { merge: true });
+
       await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
-        settledShopAmount: Number(payoutBeforeOffset || 0),
         pendingPayout: 0,
-        paymentStatus: 'SUCCESS',
-        lastShopPaidAtMs: Date.now()
-      });
+        payoutRequestStatus: 'PENDING_CONFIRMATION',
+        payoutRequestAmount: paidAmount,
+        lastPayoutSentAtMs: Date.now()
+      }).catch(() => {});
+
       await window.setDoc(window.doc(window.db, "shop_payouts", String(sId)), {
         shopId: String(sId),
         shopName: name,
-        settledShopAmount: Number(payoutBeforeOffset || 0),
         pendingDue: 0,
-        status: 'PAID_OK',
-        paidAtMs: Date.now()
+        payoutRequestAmount: paidAmount,
+        status: 'PENDING_CONFIRMATION',
+        sentAtMs: Date.now()
       }, { merge: true }).catch(() => {});
-      alert(`✅ ${name} (ID: ${sId}) ಪೇಮೆಂಟ್ OK — ಮಾಸ್ಟರ್ & ಅಂಗಡಿ ಮಾಲೀಕರಲ್ಲಿ ಈಗ ₹0!`);
+
+      alert(`📩 ${name} (ID: ${sId}) ಅವರಿಗೆ ₹${paidAmount} ಪೇಮೆಂಟ್ ರಿಕ್ವೆಸ್ಟ್ ಕಳುಹಿಸಲಾಗಿದೆ! ಅವರು OK ಒತ್ತಿದಾಗ ಫೈನಲ್ ಕನ್‌ಫರ್ಮ್ ಆಗುತ್ತದೆ.`);
     }
 
     function compressBanner(file, maxW = 1200, q = 0.72) {
