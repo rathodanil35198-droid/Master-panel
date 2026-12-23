@@ -112,8 +112,8 @@
     .shop-photo-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 1px solid #cfd8dc; cursor: pointer; background: #fff; }
 
     .dboy-docs-grid { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-    .dboy-mini-doc { width: 66px; text-align: center; background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 3px; }
-    .dboy-mini-doc img { width: 100%; height: 48px; object-fit: cover; border-radius: 4px; cursor: pointer; display: block; }
+    .dboy-mini-doc { width: 74px; text-align: center; background: #fff; border: 1px solid #cfd8dc; border-radius: 6px; padding: 3px; }
+    .dboy-mini-doc img { width: 100%; height: 52px; object-fit: cover; border-radius: 4px; cursor: pointer; display: block; }
     .dboy-mini-doc span { font-size: 0.62rem; font-weight: 700; color: #37474f; display: block; margin-top: 2px; }
 
     .banner-preview-box { width: 100%; min-height: 140px; max-height: 300px; background: #f5f5f5; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 6px; overflow: hidden; display: flex; justify-content: center; align-items: center; }
@@ -220,7 +220,7 @@
     </div>
 
     <div id="customersTab" style="display:none;">
-      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🛍️ ಗ್ರಾಹಕರ ಪಟ್ಟಿ</h3>
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">🛍️ ಗ್ರಾಹಕರ ಪಟ್ಟಿ (ಪರ್ಮಿಷನ್ • ಫೋಟೋಗಳು • ಡಿಲೀಟ್)</h3>
       <div id="customersListContainer"></div>
     </div>
 
@@ -242,6 +242,7 @@
 
     function getHubId(h) { return String(h?.id ?? h?.docId ?? ''); }
     function getShopId(s) { return String(s?.id ?? s?.docId ?? ''); }
+    function escapeHtmlAttr(str) { return String(str || '').replace(/'/g, "\\'").replace(/"/g, "&quot;"); }
 
     function isOrderPackedByShop(order) {
       if (!order || order.status === 'CANCELLED') return false;
@@ -333,10 +334,17 @@
       return hubs.length ? hubs : allDeliveryBoys;
     }
 
+    function isHubPermissionActive(hub) {
+      if (typeof hub?.permissionApproved === 'boolean') return hub.permissionApproved;
+      if (typeof hub?.isActive === 'boolean') return hub.isActive;
+      if (typeof hub?.hubEnabled === 'boolean') return hub.hubEnabled;
+      return String(hub?.status || 'ACTIVE').toUpperCase() !== 'DISABLED';
+    }
+
     function findStrictTalukHubs(taluk, district) {
       const normT = normalizeRegionText(taluk);
       const normD = normalizeRegionText(district);
-      const hubs = getTalukHubsList();
+      const hubs = getTalukHubsList().filter(isHubPermissionActive);
       if (!normT) return hubs;
       const byTaluk = hubs.filter(h => {
         const hT = normalizeRegionText(h.taluk || h.assignedTaluk || '');
@@ -465,7 +473,26 @@
         allOrders.forEach(o => {
           const ph = o.customer?.phone || o.receiverPhone;
           if (!ph) return;
-          if (!map[ph]) map[ph] = { docId: ph, name: o.customer?.name || o.receiverName || '', phone: ph, village: o.customer?.village || '', taluk: o.customer?.taluk || '', district: o.customer?.district || '', ordersCount: 0, returnsCount: 0 };
+          const photos = []
+            .concat(Array.isArray(o.customerPhotos) ? o.customerPhotos : [])
+            .concat(Array.isArray(o.returnPhotos) ? o.returnPhotos : [])
+            .concat([o.customerPhoto, o.idPhoto, o.aadhaarPhoto, o.productPhoto].filter(Boolean));
+          if (!map[ph]) {
+            map[ph] = {
+              docId: ph,
+              name: o.customer?.name || o.receiverName || '',
+              phone: ph,
+              village: o.customer?.village || '',
+              taluk: o.customer?.taluk || '',
+              district: o.customer?.district || '',
+              ordersCount: 0,
+              returnsCount: 0,
+              permissionApproved: true,
+              photos
+            };
+          } else {
+            map[ph].photos = Array.from(new Set([...(map[ph].photos || []), ...photos]));
+          }
           map[ph].ordersCount = (map[ph].ordersCount || 0) + 1;
           if (isOrderReturned(o)) map[ph].returnsCount = (map[ph].returnsCount || 0) + 1;
         });
@@ -528,7 +555,7 @@
 
         const hubStatusBadge = hubs.length
           ? `<span class="hub-ok-pill">✔ ಹಬ್ ID ಇದೆ (${hubs.map(h => `${getHubId(h)} - ${h.taluk || loc.shopTaluk}`).join(', ')})</span>`
-          : `<span class="status-pill-pending">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ನೋಂದಣಿಯಾಗಿಲ್ಲ</span>`;
+          : `<span class="status-pill-pending">❌ ಈ ತಾಲೂಕಿಗೆ ಹಬ್ ID ಆನ್ ಇಲ್ಲ / ನೋಂದಣಿಯಾಗಿಲ್ಲ</span>`;
 
         const hubOpts = hubs.length
           ? hubs.map(h => `<option value="${getHubId(h)}" ${String(o.deliveryBoyId) === getHubId(h) ? 'selected' : ''}>✔ ಹಬ್ ID: ${getHubId(h)} • ${h.name || 'Hub'} (${h.taluk || ''})</option>`).join('')
@@ -626,7 +653,7 @@
       const o = allOrders.find(x => x.id === orderId) || {};
       const loc = getShopLocationInfo(o);
       const hubs = findStrictTalukHubs(loc.shopTaluk, loc.shopDistrict);
-      if (!hubs.length) { alert(`❌ "${loc.shopTaluk || 'ಈ'}" ತಾಲೂಕಿಗೆ ಹಬ್ ID ನೋಂದಣಿಯಾಗಿಲ್ಲ.`); return; }
+      if (!hubs.length) { alert(`❌ "${loc.shopTaluk || 'ಈ'}" ತಾಲೂಕಿಗೆ ಸಕ್ರಿಯ ಹಬ್ ID ಇಲ್ಲ.`); return; }
       const sel = document.getElementById(`local_boy_select_${orderId}`)?.value || getHubId(hubs[0]);
       let chosen = hubs[0], targetIds = hubs.map(getHubId);
       if (sel && sel !== 'ALL_TALUK') {
@@ -684,6 +711,20 @@
       alert(`✅ ಹಬ್ ID ${partnerId} ಪೇಮೆಂಟ್ OK!`);
     }
 
+    async function toggleHubPermission(docId, hubId, approve) {
+      const payload = {
+        permissionApproved: approve,
+        isActive: approve,
+        hubEnabled: approve,
+        status: approve ? 'ACTIVE' : 'DISABLED',
+        updatedAt: window.serverTimestamp()
+      };
+      allDeliveryBoys = allDeliveryBoys.map(h => (h.docId === docId || getHubId(h) === String(hubId)) ? { ...h, ...payload } : h);
+      renderDeliveryBoys(allDeliveryBoys);
+      renderOrders(allOrders.filter(isOrderPackedByShop));
+      await window.setDoc(window.doc(window.db, "delivery_boys", String(docId)), payload, { merge: true }).catch(() => {});
+    }
+
     function renderDeliveryBoys(list) {
       const container = document.getElementById('deliveryListContainer');
       const hubs = getTalukHubsList();
@@ -692,6 +733,7 @@
       container.innerHTML = hubs.map(hub => {
         const hubId = getHubId(hub);
         const hubTalukNorm = normalizeRegionText(hub.taluk || hub.assignedTaluk);
+        const hubOn = isHubPermissionActive(hub);
 
         const activeWorkers = allDeliveryBoys.filter(w =>
           w.role === 'DELIVERY_BOY' && (String(w.hubLeaderId) === hubId || (hubTalukNorm && normalizeRegionText(w.taluk) === hubTalukNorm))
@@ -704,6 +746,10 @@
             (hubTalukNorm && normalizeRegionText(o.assignedTaluk || o.shopTaluk) === hubTalukNorm)
           )
         );
+
+        const deliveredCount = hubOrders.filter(o => isOrderDelivered(o) && !isOrderReturned(o)).length;
+        const returnCount = hubOrders.filter(isOrderReturned).length;
+        const codeSentCount = hubOrders.filter(o => Boolean(o.dtdcAwbNumber || o.pickupOtp || o.deliveryOtp)).length;
 
         const pendingSettled = hubOrders.filter(o => isOrderDelivered(o) && !isOrderReturned(o) && !o.paymentSettled);
         const pendingReturned = hubOrders.filter(o => isOrderReturned(o) && o.status === 'RETURN_COMPLETED' && !o.paymentSettled);
@@ -724,22 +770,42 @@
         const back = hub.aadhaarBack || '';
         const qr = hub.qrPhoto || hub.qrCodePhoto || '';
 
+        const docs = [
+          { src: selfie, label: 'ಸೆಲ್ಫಿ' },
+          { src: front, label: 'ಫ್ರಂಟ್' },
+          { src: back, label: 'ಬ್ಯಾಕ್' },
+          { src: qr, label: 'QR' }
+        ];
+
         return `
-          <div class="card-box" style="border-left:4px solid var(--primary);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <div class="card-box" style="border-left:4px solid ${hubOn ? 'var(--primary)' : '#9e9e9e'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:6px; flex-wrap:wrap;">
               <span class="${(commissionDue === 0 && afterCommissionDueToMaster === 0) ? 'status-pill-paid' : 'status-pill-pending'}">
                 ${(commissionDue === 0 && afterCommissionDueToMaster === 0) ? '✔ ಪೇಮೆಂಟ್ OK (₹0)' : '⏳ ಬಾಕಿ ಇದೆ'}
               </span>
-              <b>🏢 ಹಬ್ ID: ${hubId}</b>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:0.72rem; font-weight:800; color:${hubOn ? '#1b5e20' : '#c62828'};">${hubOn ? '🟢 ON' : '🔴 OFF'}</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" ${hubOn ? 'checked' : ''} onchange="toggleHubPermission('${hub.docId}','${hubId}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+                <b>🏢 ಹಬ್ ID: ${hubId}</b>
+              </div>
             </div>
 
             <div class="shop-header-row">
-              <img src="${selfie || 'logo.png'}" class="shop-photo-thumb" style="border-radius:50%;" onclick="openImageModal('${selfie}','${hub.name || 'Hub'} - Selfie')">
+              <img src="${selfie || 'logo.png'}" class="shop-photo-thumb" style="border-radius:50%;" onclick="openImageModal('${escapeHtmlAttr(selfie || 'logo.png')}','${escapeHtmlAttr((hub.name || 'Hub') + ' - Selfie')}')">
               <div>
                 <b>${hub.name || 'Hub'}</b> • 📞 ${hub.phone || ''}<br>
                 <b>ತಾಲೂಕು:</b> ${hub.taluk || ''} (${hub.district || ''}) • <b>ಡೆಲಿವರಿ ಬಾಯ್ಸ್:</b> ${activeWorkers.length}
                 ${hub.phone ? `<div style="margin-top:4px;"><a class="btn btn-call" href="tel:${hub.phone}">📞 ಕಾಲ್</a></div>` : ''}
               </div>
+            </div>
+
+            <div class="metrics-grid-3">
+              <div class="metric-box"><small>ಡೆಲಿವರಿ</small><b>${deliveredCount}</b></div>
+              <div class="metric-box"><small>ರಿಟರ್ನ್</small><b style="color:#c62828;">${returnCount}</b></div>
+              <div class="metric-box"><small>ಕೋಡ್ ಕಳಿಸಿದ್ದು</small><b style="color:#00695c;">${codeSentCount}</b></div>
             </div>
 
             <div class="metrics-grid-2">
@@ -761,15 +827,15 @@
             </div>
 
             <div class="dboy-docs-grid">
-              ${selfie ? `<div class="dboy-mini-doc"><img src="${selfie}" onclick="openImageModal('${selfie}','${hub.name} - Selfie')"><span>ಸೆಲ್ಫಿ</span></div>` : ''}
-              ${front ? `<div class="dboy-mini-doc"><img src="${front}" onclick="openImageModal('${front}','${hub.name} - Aadhaar Front')"><span>ಫ್ರಂಟ್</span></div>` : ''}
-              ${back ? `<div class="dboy-mini-doc"><img src="${back}" onclick="openImageModal('${back}','${hub.name} - Aadhaar Back')"><span>ಬ್ಯಾಕ್</span></div>` : ''}
-              ${qr ? `<div class="dboy-mini-doc"><img src="${qr}" onclick="openImageModal('${qr}','${hub.name} - QR')"><span>QR</span></div>` : ''}
+              ${docs.map(d => d.src
+                ? `<div class="dboy-mini-doc"><img src="${d.src}" onclick="openImageModal('${escapeHtmlAttr(d.src)}','${escapeHtmlAttr((hub.name || 'Hub') + ' - ' + d.label)}')"><span>${d.label}</span></div>`
+                : `<div class="dboy-mini-doc" style="opacity:0.55;"><div style="height:52px;display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:#888;">ಇಲ್ಲ</div><span>${d.label}</span></div>`
+              ).join('')}
             </div>
 
             <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">
-              <button class="btn btn-success" style="flex:1;" onclick="payHubCommissionZero('${hub.docId}','${hubId}','${hub.name || 'Hub'}',${rawCommission})">💸 ಕಮಿಷನ್ ಪೇಮೆಂಟ್ OK</button>
-              <button class="btn btn-primary" style="flex:1;" onclick="markHubPaidOk('${hub.docId}','${hubId}','${hub.name || 'Hub'}')">✔ ನಮಗೆ ಬರುವ ಪೇಮೆಂಟ್ OK</button>
+              <button class="btn btn-success" style="flex:1;" onclick="payHubCommissionZero('${hub.docId}','${hubId}','${escapeHtmlAttr(hub.name || 'Hub')}',${rawCommission})">💸 ಕಮಿಷನ್ ಪೇಮೆಂಟ್ OK</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="markHubPaidOk('${hub.docId}','${hubId}','${escapeHtmlAttr(hub.name || 'Hub')}')">✔ ನಮಗೆ ಬರುವ ಪೇಮೆಂಟ್ OK</button>
               <button class="btn btn-danger" onclick="deleteRecord('delivery_boys','${hub.docId}','ಹಬ್ ID')">🗑️</button>
             </div>
           </div>`;
@@ -819,8 +885,9 @@
       const conf = allShopConfirmations.find(c => String(c.shopId) === sId && c.type === 'MEMBERSHIP');
       if (conf && typeof conf.membershipApproved === 'boolean') return conf.membershipApproved;
       return Boolean(
-        shop?.membershipApproved === true || shop?.isMember === true || shop?.hasMembership === true ||
-        shop?.permissionGranted === true || shop?.canUpload === true || String(shop?.membershipStatus || '').toUpperCase() === 'APPROVED'
+        shop?.isPaid === true || shop?.membershipApproved === true || shop?.isMember === true ||
+        shop?.hasMembership === true || shop?.permissionGranted === true || shop?.canUpload === true ||
+        String(shop?.membershipStatus || '').toUpperCase() === 'APPROVED'
       );
     }
 
@@ -828,6 +895,7 @@
       const payload = {
         shopId: String(sId),
         shopName: shopName || 'ಅಂಗಡಿ',
+        isPaid: approve,
         membershipApproved: approve,
         approved: approve,
         isApproved: approve,
@@ -841,7 +909,6 @@
         updatedAt: window.serverTimestamp()
       };
 
-      // Optimistic local update so UI toggles immediately
       allShopMemberships[String(sId)] = { ...(allShopMemberships[String(sId)] || {}), ...payload };
       allShops = allShops.map(s => (getShopId(s) === String(sId) || s.docId === docId) ? { ...s, ...payload } : s);
       renderShops(allShops);
@@ -896,7 +963,7 @@
         return `
           <div class="card-box" style="border-left:4px solid var(--secondary);">
             <div class="shop-header-row">
-              <img src="${shopPhoto || 'logo.png'}" class="shop-photo-thumb" onclick="openImageModal('${shopPhoto}','${s.shopName || 'ಅಂಗಡಿ'} - ಫೋಟೋ')">
+              <img src="${shopPhoto || 'logo.png'}" class="shop-photo-thumb" onclick="openImageModal('${escapeHtmlAttr(shopPhoto || 'logo.png')}','${escapeHtmlAttr((s.shopName || 'ಅಂಗಡಿ') + ' - ಫೋಟೋ')}')">
               <div style="flex:1;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                   <b>${s.shopName || 'ಅಂಗಡಿ'}</b>
@@ -911,7 +978,7 @@
               <span style="font-size:0.75rem; font-weight:700;">
                 ${memberActive ? '🟢 ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಆನ್' : '🔴 ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಬಾಕಿ'}
               </span>
-              <button class="btn ${memberActive ? 'btn-warning' : 'btn-primary'}" onclick="toggleShopMembershipPermission('${s.docId}','${sId}','${(s.shopName || 'ಅಂಗಡಿ').replace(/'/g, '')}',${!memberActive})">
+              <button class="btn ${memberActive ? 'btn-warning' : 'btn-primary'}" onclick="toggleShopMembershipPermission('${s.docId}','${sId}','${escapeHtmlAttr(s.shopName || 'ಅಂಗಡಿ')}',${!memberActive})">
                 ${memberActive ? '⏸️ ಮೆಂಬರ್ಶಿಪ್ ಆಫ್' : '🎫 ಮೆಂಬರ್ಶಿಪ್ ಕೊಡಿ'}
               </button>
             </div>
@@ -930,7 +997,7 @@
             <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
               <input type="number" id="comm_input_${s.docId}" value="${comm}" min="0" max="100" style="width:68px; padding:5px; border:1px solid #bbb; border-radius:4px; text-align:center; font-weight:bold;">
               <button class="btn btn-primary" onclick="saveShopCommission('${s.docId}','${sId}')">💾 %</button>
-              <button class="btn btn-success" style="flex:1;" onclick="payShopOwnerNow('${s.docId}','${sId}','${(s.shopName || 'ಅಂಗಡಿ').replace(/'/g, '')}',${payoutBeforeOffset},${rawDue})">✔ ಪೇಮೆಂಟ್ OK (₹${due})</button>
+              <button class="btn btn-success" style="flex:1;" onclick="payShopOwnerNow('${s.docId}','${sId}','${escapeHtmlAttr(s.shopName || 'ಅಂಗಡಿ')}',${payoutBeforeOffset},${rawDue})">✔ ಪೇಮೆಂಟ್ OK (₹${due})</button>
               <button class="btn btn-danger" onclick="deleteRecord('shop_owners','${s.docId}','ಅಂಗಡಿ')">🗑️</button>
             </div>
           </div>`;
@@ -1022,9 +1089,56 @@
     }
     async function approveWithdrawal(id) { await window.updateDoc(window.doc(window.db, "withdraw_requests", id), { status: 'APPROVED' }); }
 
-    function renderCustomers(list) {
-      document.getElementById('customersListContainer').innerHTML = list.map(x => `<div class="card-box"><b>${x.name || ''}</b> (${x.phone || ''}) • ${x.taluk || '-'}, ${x.district || '-'}, ${x.village || '-'} • Orders: ${x.ordersCount || 0} <button class="btn btn-danger" onclick="deleteRecord('customers_meta','${x.docId}','ಗ್ರಾಹಕ')">🗑️</button></div>`).join('');
+    async function toggleCustomerPermission(docId, approve) {
+      const payload = { permissionApproved: approve, isBlocked: !approve, updatedAt: window.serverTimestamp() };
+      allCustomers = allCustomers.map(c => c.docId === docId ? { ...c, ...payload } : c);
+      renderCustomers(allCustomers);
+      await window.setDoc(window.doc(window.db, "customers_meta", String(docId)), payload, { merge: true }).catch(() => {});
     }
+
+    async function deleteCustomerFullId(docId, phone, name) {
+      if (!confirm(`"${name || phone}" ಗ್ರಾಹಕರ ಫುಲ್ ಐಡಿ ಡಿಲೀಟ್ ಮಾಡಬೇಕೇ?`)) return;
+      await window.deleteDoc(window.doc(window.db, "customers_meta", String(docId))).catch(() => {});
+      const matchingOrders = allOrders.filter(o => String(o.customer?.phone || o.receiverPhone || '') === String(phone || docId));
+      for (const o of matchingOrders) {
+        await window.deleteDoc(window.doc(window.db, "orders", o.id)).catch(() => {});
+      }
+      alert("✅ ಗ್ರಾಹಕರ ಐಡಿ ಸಂಪೂರ್ಣವಾಗಿ ಡಿಲೀಟ್ ಆಗಿದೆ!");
+    }
+
+    function renderCustomers(list) {
+      const container = document.getElementById('customersListContainer');
+      if (!list || !list.length) {
+        container.innerHTML = '<p style="text-align:center;color:#777;">ಯಾವುದೇ ಗ್ರಾಹಕರ ಐಡಿ ಇಲ್ಲ.</p>';
+        return;
+      }
+      container.innerHTML = list.map(x => {
+        const permOn = x.permissionApproved !== false && x.isBlocked !== true;
+        const photos = Array.isArray(x.photos) ? x.photos.slice(0, 4) : [];
+        return `
+          <div class="card-box" style="border-left:4px solid ${permOn ? 'var(--success)' : 'var(--danger)'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <b>🛍️ ${x.name || 'ಗ್ರಾಹಕರು'} (${x.phone || x.docId})</b>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:0.72rem; font-weight:800; color:${permOn ? '#1b5e20' : '#c62828'};">${permOn ? '🟢 ಪರ್ಮಿಷನ್ ON' : '🔴 ಪರ್ಮಿಷನ್ OFF'}</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" ${permOn ? 'checked' : ''} onchange="toggleCustomerPermission('${escapeHtmlAttr(x.docId)}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div style="font-size:0.75rem; color:#455a64;">📍 ${x.taluk || '-'}, ${x.district || '-'}, ${x.village || '-'} • Orders: ${x.ordersCount || 0} • Returns: ${x.returnsCount || 0}</div>
+            <div class="dboy-docs-grid">
+              ${photos.length
+                ? photos.map((p, i) => `<div class="dboy-mini-doc"><img src="${p}" onclick="openImageModal('${escapeHtmlAttr(p)}','${escapeHtmlAttr((x.name || 'Customer') + ' - Photo ' + (i + 1))}')"><span>ಫೋಟೋ ${i + 1}</span></div>`).join('')
+                : `<div style="font-size:0.7rem; color:#777;">ಅಪ್‌ಲೋಡ್ ಆದ ಫೋಟೋಗಳಿಲ್ಲ</div>`
+              }
+            </div>
+            <button class="btn btn-danger" style="width:100%; margin-top:4px;" onclick="deleteCustomerFullId('${escapeHtmlAttr(x.docId)}','${escapeHtmlAttr(x.phone || x.docId)}','${escapeHtmlAttr(x.name || '')}')">🗑️ ಫುಲ್ ಐಡಿ ಡಿಲೀಟ್</button>
+          </div>`;
+      }).join('');
+    }
+
     function renderReturnsTab(orders) {
       const ret = orders.filter(o => isOrderReturned(o) || o.isExchange);
       document.getElementById('returnsListContainer').innerHTML = ret.map(o => `<div class="card-box" style="border-left:4px solid var(--danger);"><b>${o.orderId || o.id}</b> — ${o.productName || ''} • ₹${o.totalPrice || 0} <button class="btn btn-success" onclick="markReturnPaymentSuccess('${o.id}')">✔ Paid OK</button></div>`).join('');
