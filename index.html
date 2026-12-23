@@ -236,7 +236,7 @@
   </div>
 
   <script>
-    let allShops = [], allProducts = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [], allShopConfirmations = [];
+    let allShops = [], allProducts = [], allDeliveryBoys = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [], allShopConfirmations = [], allShopMemberships = {};
     let deferredPrompt = null, currentModalSrc = '', currentModalTitle = 'Document';
     const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
 
@@ -431,6 +431,12 @@
         allSettlementRequests = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
         renderSettlementRequests();
         renderDeliveryBoys(allDeliveryBoys);
+      });
+      safeSnap("shop_memberships", snap => {
+        const map = {};
+        snap.docs.forEach(d => { map[String(d.id)] = d.data(); });
+        allShopMemberships = map;
+        renderShops(allShops);
       });
       safeSnap("shop_payout_confirmations", snap => {
         allShopConfirmations = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
@@ -807,6 +813,9 @@
 
     function isShopMembershipActive(shop) {
       const sId = getShopId(shop);
+      const mem = allShopMemberships[sId];
+      if (mem && typeof mem.membershipApproved === 'boolean') return mem.membershipApproved;
+      if (mem && String(mem.status || '').toUpperCase() === 'APPROVED') return true;
       const conf = allShopConfirmations.find(c => String(c.shopId) === sId && c.type === 'MEMBERSHIP');
       if (conf && typeof conf.membershipApproved === 'boolean') return conf.membershipApproved;
       return Boolean(
@@ -817,8 +826,13 @@
 
     async function toggleShopMembershipPermission(docId, sId, shopName, approve) {
       const payload = {
+        shopId: String(sId),
+        shopName: shopName || 'ಅಂಗಡಿ',
         membershipApproved: approve,
+        approved: approve,
+        isApproved: approve,
         membershipStatus: approve ? 'APPROVED' : 'PENDING',
+        status: approve ? 'APPROVED' : 'PENDING',
         isMember: approve,
         hasMembership: approve,
         permissionGranted: approve,
@@ -826,21 +840,23 @@
         membershipUpdatedAtMs: Date.now(),
         updatedAt: window.serverTimestamp()
       };
-      await window.updateDoc(window.doc(window.db, "shop_owners", docId), payload).catch(() => {});
-      await window.setDoc(window.doc(window.db, "shop_memberships", String(sId)), {
-        shopId: String(sId),
-        shopName: shopName || 'ಅಂಗಡಿ',
-        ...payload
-      }, { merge: true }).catch(() => {});
-      await window.setDoc(window.doc(window.db, "shop_payout_confirmations", `${sId}_membership`), {
-        shopId: String(sId),
-        shopName: shopName || 'ಅಂಗಡಿ',
-        type: 'MEMBERSHIP',
-        membershipApproved: approve,
-        status: approve ? 'APPROVED' : 'PENDING',
-        updatedAtMs: Date.now()
-      }, { merge: true }).catch(() => {});
-      alert(approve ? `✅ ${shopName} (ID: ${sId}) ಅವರಿಗೆ ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಕೊಡಲಾಗಿದೆ!` : `⏸️ ${shopName} (ID: ${sId}) ಮೆಂಬರ್ಶಿಪ್ ಪರ್ಮಿಷನ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ.`);
+
+      // Optimistic local update so UI toggles immediately
+      allShopMemberships[String(sId)] = { ...(allShopMemberships[String(sId)] || {}), ...payload };
+      allShops = allShops.map(s => (getShopId(s) === String(sId) || s.docId === docId) ? { ...s, ...payload } : s);
+      renderShops(allShops);
+
+      const writes = [
+        window.setDoc(window.doc(window.db, "shop_owners", String(docId)), payload, { merge: true }).catch(() => {}),
+        window.setDoc(window.doc(window.db, "shop_owners", String(sId)), payload, { merge: true }).catch(() => {}),
+        window.setDoc(window.doc(window.db, "shop_memberships", String(sId)), payload, { merge: true }).catch(() => {}),
+        window.setDoc(window.doc(window.db, "memberships", String(sId)), payload, { merge: true }).catch(() => {}),
+        window.setDoc(window.doc(window.db, "shop_payout_confirmations", `${sId}_membership`), {
+          ...payload,
+          type: 'MEMBERSHIP'
+        }, { merge: true }).catch(() => {})
+      ];
+      await Promise.all(writes);
     }
 
     function renderShops(list) {
