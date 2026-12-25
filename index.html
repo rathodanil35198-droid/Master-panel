@@ -223,6 +223,13 @@
     <div id="ordersTab">
       <h3 style="font-size:0.9rem; margin-bottom:8px; color:var(--secondary);">📦 ಹೊಸ ಆರ್ಡರ್‌ಗಳು ಮಾತ್ರ (ಹೊಸವು ಮೇಲೆ • ಕಳುಹಿಸಿದವು ಮಾಯವಾಗುತ್ತವೆ)</h3>
       <div id="masterDeliveryChargeSummary" class="card-box" style="background:#e8f5e9; border-color:#81c784;"></div>
+
+      <!-- 3ನೇ ಬಾಕ್ಸ್: ನಾಳೆ ಡೆಲಿವರಿ ಬಾಕ್ಸ್ -->
+      <div class="card-box" style="background:#ede7f6; border-color:#b39ddb;">
+        <b>📅 ನಾಳೆ ಡೆಲಿವರಿ ಬಾಕ್ಸ್ (ಲೈವ್):</b>
+        <div id="tomorrowOrdersBox" style="margin-top:6px;"></div>
+      </div>
+
       <div class="card-box" style="background:#e3f2fd; border-color:#90caf9;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
           <b>🏢 ತಾಲೂಕು ಹಬ್ / ಪಿಕಪ್ & ರಿಲೇ ಲೈವ್ ಕ್ಯೂ:</b>
@@ -380,13 +387,20 @@
     function isOrderReturned(o) {
       return Boolean(o.isReturned || o.isReturnRequested || o.returnRequested || ['RETURNED','RETURN_REQUESTED','RETURN_COMPLETED'].includes(String(o.status || '').toUpperCase()));
     }
+    function isReturnReachedShopAndConfirmed(o) {
+      return Boolean(o.returnReachedShop || o.shopReceivedReturn || o.returnDeliveryConfirmed || o.status === 'RETURN_COMPLETED');
+    }
     function getFinalDeliveryHubId(o) {
       return String(o?.finalDeliveryHubId || o?.deliveredByHubId || (isOrderDelivered(o) ? (o?.deliveryBoyId || o?.currentHubId || '') : ''));
     }
 
     function getKannadaOrderActionStatus(o) {
       if (isOrderCancelled(o)) return { text: 'ಕ್ಯಾನ್ಸಲ್', pillClass: 'status-pill-return', isDelivered: false };
-      if (isOrderReturned(o)) return { text: 'ರಿಟರ್ನ್', pillClass: 'status-pill-return', isDelivered: false };
+      if (isOrderReturned(o)) {
+        return isReturnReachedShopAndConfirmed(o)
+          ? { text: '✓ ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್', pillClass: 'status-pill-paid', isDelivered: false }
+          : { text: 'ರಿಟರ್ನ್', pillClass: 'status-pill-return', isDelivered: false };
+      }
       if (isOrderDelivered(o)) {
         const fHub = getFinalDeliveryHubId(o);
         const hubObj = allDeliveryBoys.find(h => getHubId(h) === fHub);
@@ -439,7 +453,6 @@
     function sortOrdersNewAndUnsentFirst(a, b) { return getOrderTimeMs(b) - getOrderTimeMs(a); }
     function sortNewFirst(a, b) { return getOrderTimeMs(b) - getOrderTimeMs(a); }
 
-    // ಸುಧಾರಿತ ತಾಲೂಕು / ಜಿಲ್ಲೆ ನಾರ್ಮಲೈಸೇಶನ್
     function normalizeRegionText(val) {
       const raw = String(val || '').normalize('NFC').toLowerCase()
         .replace(/\(.*?\)/g, '')
@@ -483,8 +496,9 @@
       };
     }
 
+    // ಮಾಸ್ಟರ್ ಪ್ಯಾನಲ್‌ನಲ್ಲಿ ಕೇವಲ ಹಬ್ IDಗಳು ಮಾತ್ರ (ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ಸ್ ಅವರಿಗೆ ಮಾತ್ರ)
     function getTalukHubsList() {
-      return allDeliveryBoys.filter(b => getHubId(b) !== '');
+      return allDeliveryBoys.filter(b => getHubId(b) !== '' && b.role !== 'DELIVERY_BOY');
     }
 
     function isHubPermissionActive(hub) {
@@ -547,7 +561,6 @@
       }
     }
 
-    // ಹೊಸಬರು ಎಲ್ಲಿಂದಲಾದರೂ ಲಾಗಿನ್ ಆದರೂ ತಕ್ಷಣ ಪಿಕಪ್/ಹಬ್ ಸಿಗುವ ಸ್ಮಾರ್ಟ್ ಮ್ಯಾಚಿಂಗ್
     function findSmartHubs(taluk, district) {
       const normT = normalizeRegionText(taluk);
       const normD = normalizeRegionText(district);
@@ -720,7 +733,7 @@
           <span class="live-step ${boyOk ? 'done' : ''}">4. ಬಾಯ್ ${o.localBoyName || o.assignedDboyName ? '(' + (o.localBoyName || o.assignedDboyName) + ')' : (boyOk ? '✔' : '')}</span>
           ${tomorrow ? `<span class="live-step warn">📅 ನಾಳೆ</span>` : ''}
           ${cancelled ? `<span class="live-step bad">❌ ಕ್ಯಾನ್ಸಲ್</span>` : ''}
-          ${returned ? `<span class="live-step bad">🔄 ರಿಟರ್ನ್</span>` : ''}
+          ${returned ? `<span class="live-step ${isReturnReachedShopAndConfirmed(o) ? 'done' : 'bad'}">🔄 ${isReturnReachedShopAndConfirmed(o) ? 'ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ ✔' : 'ರಿಟರ್ನ್'}</span>` : ''}
           ${delivered ? `<span class="live-step done">✓ ಡೆಲಿವರಿ ಆಗಿದೆ (${finalHub || ''})</span>` : ''}
         </div>`;
     }
@@ -728,12 +741,29 @@
     function processDataViews() {
       const packed = allOrders.filter(isOrderPackedByShop);
       renderOrders(packed);
+      renderTomorrowBox(allOrders);
       renderPickupOrdersTab(packed);
       renderDeliveredHistory(allOrders);
       renderLocalDeliveryBoyQueue(packed);
       renderShops(allShops);
       renderDeliveryBoys(allDeliveryBoys);
       renderReturnsTab(allOrders);
+    }
+
+    function renderTomorrowBox(orders) {
+      const box = document.getElementById('tomorrowOrdersBox');
+      if (!box) return;
+      const list = (orders || []).filter(o => isOrderTomorrow(o) && !isOrderDelivered(o) && !isOrderCancelled(o)).sort(sortNewFirst);
+      if (!list.length) {
+        box.innerHTML = '<div style="font-size:0.74rem; color:#5e35b1;">ನಾಳೆಗೆ ನಿಗದಿಯಾದ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</div>';
+        return;
+      }
+      box.innerHTML = list.map(o => {
+        const loc = getShopLocationInfo(o);
+        return `<div style="background:#fff; border:1px solid #d1c4e9; border-radius:6px; padding:5px 7px; margin-bottom:4px; font-size:0.73rem;">
+          <b>📅 ${o.orderId || o.id}</b> • ${o.productName || ''} • <b>ಹಬ್:</b> ${o.deliveryBoyId || '-'} (${loc.custTaluk || loc.shopTaluk || '-'}) • ₹${o.totalPrice || 0}
+        </div>`;
+      }).join('');
     }
 
     function renderPickupOrdersTab(sourceOrders = allOrders.filter(isOrderPackedByShop)) {
@@ -762,6 +792,7 @@
               <span class="${knStatus.pillClass}">${knStatus.text}</span>
               <b>${o.orderId || o.id}</b>
             </div>
+            ${buildLiveTimelineHtml(o)}
             <div style="margin-top:4px;"><b>${o.productName || ''}</b> (₹${getOrderItemOnlyPrice(o)} + ₹${getOrderDeliveryCharge(o)})</div>
             <div><b>📥 ಪಿಕಪ್ ಹಬ್ ID:</b> ${o.pickupHubId || '-'} • ${pickupHub?.name || o.pickupHubName || '-'} • <b>ತಾಲೂಕು:</b> ${pickupHub?.taluk || loc.shopTaluk || '-'}, <b>ಜಿಲ್ಲೆ:</b> ${pickupHub?.district || loc.shopDistrict || '-'}</div>
             ${renderPhoneButtonsHtml(pickupPhones, '📞 ಪಿಕಪ್')}
@@ -817,9 +848,10 @@
 
       const totalDel = activeOrders.reduce((s, o) => s + getOrderDeliveryCharge(o), 0);
       const hubSentCount = (list || []).filter(o => isDispatchedToLocalByMaster(o) && !isOrderDelivered(o)).length;
+      const todayDeliveredTotal = allOrders.filter(o => isOrderDelivered(o) && isTodayOrder(o)).reduce((s, o) => s + Number(o.totalPrice || 0), 0);
 
       if (summary) {
-        summary.innerHTML = `<b>🆕 ಹೊಸ ಆರ್ಡರ್‌ಗಳು:</b> ${activeOrders.length} &nbsp;|&nbsp; <b>🏢 ಹಬ್‌ನಲ್ಲಿ:</b> ${hubSentCount} &nbsp;|&nbsp; <b>💰 ಚಾರ್ಜ್:</b> ₹${totalDel}`;
+        summary.innerHTML = `<b>🆕 ಹೊಸ ಆರ್ಡರ್‌ಗಳು:</b> ${activeOrders.length} &nbsp;|&nbsp; <b>🏢 ಹಬ್‌ನಲ್ಲಿ:</b> ${hubSentCount} &nbsp;|&nbsp; <b>💰 ಇವತ್ತಿನ ಡೆಲಿವರಿ ಪೇಮೆಂಟ್:</b> ₹${todayDeliveredTotal} &nbsp;|&nbsp; <b>ಚಾರ್ಜ್:</b> ₹${totalDel}`;
       }
 
       if (!activeOrders.length) {
@@ -916,7 +948,6 @@
       }).join('');
     }
 
-    // ತಕ್ಷಣ ಪಿಕಪ್ ಕಳಿಸುವ ಫಂಕ್ಷನ್ (ಹೊಸ ಲಾಗಿನ್ ಹಬ್‌ಗಳಿಗೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ)
     async function dispatchOrderForPickup(orderId, otp) {
       const o = allOrders.find(x => x.id === orderId) || {};
       const loc = getShopLocationInfo(o);
@@ -1078,6 +1109,7 @@
         const gpsOn = isHubGpsOnline(hub);
         const hubPhones = getHubPhones(hub);
 
+        // ಈ ಹಬ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಮಾತ್ರ ಸಂಬಂಧಿಸಿದ ಲೋಕಲ್ ಡೆಲಿವರಿ ಬಾಯ್ಸ್ ಸಂಖ್ಯೆ
         const activeWorkers = allDeliveryBoys.filter(w =>
           w.role === 'DELIVERY_BOY' && (String(w.hubLeaderId) === hubId || (hubTalukNorm && normalizeRegionText(w.taluk) === hubTalukNorm))
         );
@@ -1085,7 +1117,9 @@
         let finalDeliveredOrders = allOrders.filter(o =>
           isOrderDelivered(o) && !isOrderReturned(o) && !isOrderCancelled(o) && getFinalDeliveryHubId(o) === hubId
         );
-        const todayDeliveredCount = finalDeliveredOrders.filter(isTodayOrder).length;
+        const todayDeliveredOrders = finalDeliveredOrders.filter(isTodayOrder);
+        const todayDeliveredCount = todayDeliveredOrders.length;
+        const todayDeliveredPaymentTotal = todayDeliveredOrders.reduce((s, o) => s + Number(o.totalPrice || 0), 0);
 
         if (dateVal) {
           finalDeliveredOrders = finalDeliveredOrders.filter(o => {
@@ -1104,18 +1138,18 @@
 
         const totalHubOrdersCount = hubOrders.length;
         const deliveredCount = finalDeliveredOrders.length;
+        // ಎಲ್ಲಾ ಡೆಲಿವರಿ ಆದಾಗ 0 ಆಗುತ್ತದೆ (ಮೈನಸ್ ಆಗುವುದಿಲ್ಲ)
         const remainingDeliveryMinus = Math.max(0, totalHubOrdersCount - deliveredCount);
 
         const returnOrders = hubOrders.filter(o => isOrderReturned(o) || isOrderCancelled(o));
         const returnCount = returnOrders.length;
         const returnForwardedCount = returnOrders.filter(o =>
-          o.returnForwarded || o.returnSentNextHub || o.returnPickedUpByBoy || o.status === 'RETURN_COMPLETED'
+          isReturnReachedShopAndConfirmed(o) || o.returnForwarded || o.returnSentNextHub || o.returnPickedUpByBoy
         ).length;
         const returnRemainingMinus = Math.max(0, returnCount - returnForwardedCount);
 
         const pendingSettled = finalDeliveredOrders.filter(o => !o.paymentSettled);
-        const pendingReturned = hubOrders.filter(o => isOrderReturned(o) && o.status === 'RETURN_COMPLETED' && !o.paymentSettled);
-        const todayDue = pendingSettled.filter(isTodayOrder).reduce((s, o) => s + Number(o.totalPrice || 0), 0);
+        const pendingReturned = hubOrders.filter(o => isOrderReturned(o) && isReturnReachedShopAndConfirmed(o) && !o.paymentSettled);
 
         const delCharge = Number(hub.deliveryChargePerOrder ?? hub.customRate ?? 50);
         const retCharge = Number(hub.returnChargePerOrder ?? 30);
@@ -1159,13 +1193,13 @@
             <div class="metrics-grid-3">
               <div class="metric-box"><small>ಒಟ್ಟು ಆರ್ಡರ್</small><b>${totalHubOrdersCount}</b></div>
               <div class="metric-box"><small>ಇವತ್ತು ಡೆಲಿವರಿ</small><b style="color:#2e7d32;">${todayDeliveredCount}</b></div>
-              <div class="metric-box"><small>ಡೆಲಿವರಿ ಬಾಕಿ (-)</small><b style="color:#e65100;">-${remainingDeliveryMinus}</b></div>
+              <div class="metric-box"><small>ಡೆಲಿವರಿ ಬಾಕಿ</small><b style="color:${remainingDeliveryMinus === 0 ? '#2e7d32' : '#e65100'};">${remainingDeliveryMinus}</b></div>
             </div>
 
             <div class="metrics-grid-3">
               <div class="metric-box"><small>ರಿಟರ್ನ್ ಆರ್ಡರ್</small><b style="color:#c62828;">${returnCount}</b></div>
-              <div class="metric-box"><small>ಮುಂದೆ ಕಳಿಸಿದ್ದು</small><b>${returnForwardedCount}</b></div>
-              <div class="metric-box"><small>ರಿಟರ್ನ್ ಬಾಕಿ (-)</small><b style="color:#b71c1c;">-${returnRemainingMinus}</b></div>
+              <div class="metric-box"><small>ಅಂಗಡಿಗೆ ತಲುಪಿದ್ದು</small><b>${returnForwardedCount}</b></div>
+              <div class="metric-box"><small>ರಿಟರ್ನ್ ಬಾಕಿ</small><b style="color:${returnRemainingMinus === 0 ? '#2e7d32' : '#b71c1c'};">${returnRemainingMinus}</b></div>
             </div>
 
             <div class="metrics-grid-2">
@@ -1177,7 +1211,7 @@
               <label style="font-size:0.7rem;">ಡೆಲಿವರಿ ₹:<input type="number" id="hub_del_${hub.docId}" value="${delCharge}" style="width:54px; padding:2px; text-align:center;"></label>
               <label style="font-size:0.7rem;">ರಿಟರ್ನ್ ₹:<input type="number" id="hub_ret_${hub.docId}" value="${retCharge}" style="width:54px; padding:2px; text-align:center;"></label>
               <button class="btn btn-primary" onclick="saveHubRatesAndSync('${hub.docId}','${hubId}')">💾 ಸೇವ್</button>
-              <span style="font-size:0.68rem; color:#e65100; font-weight:700;">Today: ₹${todayDue} • Boys: ${activeWorkers.length}</span>
+              <span style="font-size:0.68rem; color:#e65100; font-weight:700;">Today: ₹${todayDeliveredPaymentTotal} • Boys: ${activeWorkers.length}</span>
             </div>
 
             <div class="dboy-docs-grid">
@@ -1402,10 +1436,11 @@
         const custQr = o.customerQr || o.refundQr || o.customer?.qrPhoto || '';
         const targetHub = o.returnDboyId || o.pickupHubId || o.deliveryBoyId || '';
         const amt = Number(o.totalPrice || o.basePrice || 0);
-        const reachedShop = Boolean(o.returnReachedShop || o.shopReceivedReturn || o.status === 'RETURN_COMPLETED');
+        const reachedShop = isReturnReachedShopAndConfirmed(o);
         return `
-          <div class="card-box" style="border-left:4px solid var(--danger);">
+          <div class="card-box" style="border-left:4px solid ${reachedShop ? 'var(--success)' : 'var(--danger)'};">
             <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span class="${st.pillClass}">${st.label}</span><b>${o.orderId || o.id}</b> • ₹${amt}</div>
+            ${reachedShop ? `<div class="delivered-check-banner"><input type="checkbox" checked disabled><span>✓ ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ (ಅಂಗಡಿಗೆ ತಲುಪಿದೆ)</span></div>` : ''}
             <div style="margin-top:4px;"><b>${o.productName || ''}</b> • ಗ್ರಾಹಕರು: ${o.customer?.name || ''} (${o.customer?.phone || ''})</div>
             <div style="margin-top:4px; padding:5px; background:#fff; border-radius:5px; border:1px solid #cfd8dc; font-size:0.73rem;"><b>📡 ಲೈವ್ ರಿಟರ್ನ್ ಸ್ಥಿತಿ:</b> ಹಬ್ <b>${targetHub || '-'}</b> → ${reachedShop ? '<span class="status-pill-paid">✅ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿದೆ</span>' : '<span class="status-pill-pending">⏳ ಇನ್ನೂ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿಲ್ಲ</span>'}</div>
             ${buildHubChainHtml(o)}
@@ -1416,9 +1451,21 @@
             </div>
             <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
               <button class="btn btn-pickup" style="flex:1;" onclick="dispatchReturnPickupToOwner('${o.id}','${targetHub}')">${o.returnPickupDispatched ? '🔁 ರಿಟರ್ನ್ ಪಿಕಪ್ ಮರುಕಳಿಸಿ' : `🔄 ರಿಟರ್ನ್ ಪಿಕಪ್ ಕಳಿಸಿ (${targetHub || 'Hub'})`}</button>
+              ${!reachedShop ? `<button class="btn btn-success" onclick="confirmReturnReachedShop('${o.id}')">✔ ರಿಟರ್ನ್ ಅಂಗಡಿಗೆ ತಲುಪಿದೆ</button>` : ''}
             </div>
           </div>`;
       }).join('');
+    }
+
+    async function confirmReturnReachedShop(orderId) {
+      await window.updateDoc(window.doc(window.db, "orders", orderId), {
+        returnReachedShop: true,
+        shopReceivedReturn: true,
+        returnDeliveryConfirmed: true,
+        status: 'RETURN_COMPLETED',
+        updatedAt: window.serverTimestamp()
+      });
+      alert("✅ ರಿಟರ್ನ್ ಡೆಲಿವರಿ ಸಕ್ಸಸ್‌ಫುಲ್ — ಹಸಿರು ಚೆಕ್‌ಮಾರ್ಕ್ & ರಿಟರ್ನ್ ಬಾಕಿ ಮೈನಸ್ ಆಗಿದೆ!");
     }
 
     async function dispatchReturnPickupToOwner(orderId, targetHubId) {
