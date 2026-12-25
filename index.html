@@ -81,16 +81,7 @@
     .auth-box { background: #fff; padding: 24px; border-radius: 10px; width: 100%; max-width: 350px; text-align: center; }
     .auth-box input { width: 100%; padding: 12px; margin: 12px 0; border: 1px solid #ccc; border-radius: 6px; text-align: center; }
 
-    .sticky-top-controls {
-      position: sticky;
-      top: 0;
-      z-index: 500;
-      background: #fff;
-      padding: 6px 0 8px 0;
-      border-bottom: 2px solid #e0e0e0;
-      margin-bottom: 10px;
-    }
-
+    .sticky-top-controls { position: sticky; top: 0; z-index: 500; background: #fff; padding: 6px 0 8px 0; border-bottom: 2px solid #e0e0e0; margin-bottom: 10px; }
     .master-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
     .m-btn { padding: 8px 4px; border: none; background: #e0e0e0; border-radius: 6px; font-weight: 700; font-size: 0.68rem; cursor: pointer; }
     .m-btn.active { background: var(--secondary); color: #fff; }
@@ -110,6 +101,8 @@
     .btn-pickup { background: var(--pickup); }
     .btn-dark { background: #37474f; }
     .btn-call { background: #00897b; }
+    .btn-gps { background: #0277bd; }
+    .btn-gps.online { background: #1b5e20; box-shadow: 0 0 0 2px #a5d6a7; }
 
     .status-pill-paid { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
     .status-pill-pending { display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
@@ -119,6 +112,13 @@
     .hub-ok-pill { display: inline-block; background: #e0f2f1; color: #004d40; border: 1px solid #4db6ac; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
     .mode-badge-local { display: inline-block; background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
     .mode-badge-dtdc { display: inline-block; background: #fce4ec; color: #880e4f; border: 1px solid #f48fb1; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
+
+    .delivered-check-banner {
+      margin-top: 6px; padding: 6px 8px; border-radius: 6px;
+      background: #e8f5e9; border: 1px solid #43a047; color: #1b5e20;
+      font-weight: 800; font-size: 0.74rem; display: flex; align-items: center; gap: 6px;
+    }
+    .delivered-check-banner input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2e7d32; }
 
     .live-steps { display: flex; flex-wrap: wrap; gap: 3px; margin: 5px 0; }
     .live-step { font-size: 0.65rem; font-weight: 700; padding: 2px 5px; border-radius: 4px; background: #eceff1; color: #546e7a; border: 1px solid #cfd8dc; }
@@ -152,6 +152,10 @@
 
     .phone-pills-row { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; align-items: center; }
     .phone-pill { background: #e0f2f1; color: #004d40; border: 1px solid #80cbc4; border-radius: 5px; padding: 2px 6px; font-size: 0.68rem; font-weight: 700; text-decoration: none; }
+
+    .gps-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 5px 0; background: #e1f5fe; border: 1px solid #81d4fa; padding: 5px 7px; border-radius: 6px; }
+    .gps-status-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: #eceff1; color: #37474f; }
+    .gps-status-badge.online { background: #c8e6c9; color: #1b5e20; border: 1px solid #66bb6a; }
 
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 10000; padding: 15px; }
     .modal-content { background: #fff; padding: 18px; border-radius: 10px; max-width: 440px; width: 100%; text-align: center; max-height: 92vh; overflow-y: auto; }
@@ -380,24 +384,32 @@
       return String(o?.finalDeliveryHubId || o?.deliveredByHubId || (isOrderDelivered(o) ? (o?.deliveryBoyId || o?.currentHubId || '') : ''));
     }
 
-    function getLiveOrderState(o) {
-      if (isOrderReturned(o)) return { code: 'RETURN', label: '🔄 ರಿಟರ್ನ್ (ಹಬ್ ಲೈವ್)', pillClass: 'status-pill-return' };
-      if (isOrderCancelled(o)) return { code: 'CANCELLED', label: '❌ ಕ್ಯಾನ್ಸಲ್', pillClass: 'status-pill-return' };
+    // ಹೊಸ ಕನ್ನಡ ಸ್ಥಿತಿ ಲೇಬಲ್‌ಗಳು (ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ / ಪಿಕಪ್ ಆಗಿದೆ / ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ / ಡೆಲಿವರಿ ಆಗಿದೆ / ನಾಳೆ / ಕ್ಯಾನ್ಸಲ್)
+    function getKannadaOrderActionStatus(o) {
+      if (isOrderCancelled(o)) return { text: 'ಕ್ಯಾನ್ಸಲ್', pillClass: 'status-pill-return', isDelivered: false };
+      if (isOrderReturned(o)) return { text: 'ರಿಟರ್ನ್', pillClass: 'status-pill-return', isDelivered: false };
       if (isOrderDelivered(o)) {
         const fHub = getFinalDeliveryHubId(o);
-        return { code: 'DELIVERED', label: `✅ ಡೆಲಿವರಿ${fHub ? ' (ಹಬ್ ' + fHub + ')' : ''}`, pillClass: 'status-pill-paid' };
+        const hubObj = allDeliveryBoys.find(h => getHubId(h) === fHub);
+        const taluk = hubObj?.taluk || o.assignedTaluk || o.customer?.taluk || '';
+        return { text: `✓ ಡೆಲಿವರಿ ಆಗಿದೆ (${taluk ? taluk + ' • ' : ''}ಹಬ್ ${fHub || '-'})`, pillClass: 'status-pill-paid', isDelivered: true };
       }
-      if (isOrderTomorrow(o)) return { code: 'TOMORROW', label: '📅 ನಾಳೆ', pillClass: 'status-pill-tomorrow' };
-      if (Array.isArray(o.hubChain) && o.hubChain.length > 1) {
-        const last = o.hubChain[o.hubChain.length - 1];
-        return { code: 'RELAY', label: `🔁 ರಿಲೇ: ${last.hubId || ''}`, pillClass: 'mode-badge-local' };
+      if (isOrderTomorrow(o)) return { text: 'ನಾಳೆ', pillClass: 'status-pill-tomorrow', isDelivered: false };
+      if (isDispatchedToLocalByMaster(o) || (Array.isArray(o.hubChain) && o.hubChain.length > 1)) {
+        const nextHub = allDeliveryBoys.find(h => getHubId(h) === String(o.deliveryBoyId || ''));
+        const hName = nextHub?.name || o.assignedDeliveryBoyName || '';
+        const hTaluk = nextHub?.taluk || o.assignedTaluk || '';
+        return { text: `ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ${hName ? ' • ' + hName : ''}${hTaluk ? ' (' + hTaluk + ')' : ''}`, pillClass: 'mode-badge-local', isDelivered: false };
       }
-      if (isPickupCompleted(o) && !isDispatchedToLocalByMaster(o)) return { code: 'PICKED_UP', label: '✔ ಪಿಕಪ್ OK', pillClass: 'status-pill-pickup' };
-      if (isPickupDispatched(o) && !isPickupCompleted(o)) return { code: 'PICKUP_SENT', label: '📥 ಪಿಕಪ್ ಕಳಿಸಿದೆ', pillClass: 'status-pill-pickup' };
-      if (o.deliveryBoySent || o.outForDelivery || o.localBoyDispatched) return { code: 'LOCAL_SENT', label: '🛵 ಡೆಲಿವರಿಯಲ್ಲಿ', pillClass: 'mode-badge-local' };
-      if (isDispatchedToLocalByMaster(o)) return { code: 'HUB_SENT', label: '🏢 ಹಬ್‌ಗೆ ಹೋಗಿದೆ', pillClass: 'status-pill-pending' };
+      if (isPickupCompleted(o)) return { text: 'ಪಿಕಪ್ ಆಗಿದೆ', pillClass: 'status-pill-pickup', isDelivered: false };
+      if (isPickupDispatched(o)) return { text: 'ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ', pillClass: 'status-pill-pickup', isDelivered: false };
+      return { text: 'ಹೊಸ ಆರ್ಡರ್ (ಪ್ಯಾಕ್)', pillClass: 'status-pill-pending', isDelivered: false };
+    }
+
+    function getLiveOrderState(o) {
+      const kn = getKannadaOrderActionStatus(o);
       if (String(o.deliveryMode || '').toUpperCase() === 'DTDC' || o.dtdcAwbNumber) return { code: 'DTDC', label: '📦 DTDC', pillClass: 'mode-badge-dtdc' };
-      return { code: 'PACKED', label: '📦 ಪ್ಯಾಕ್ ಆಗಿದೆ (ಹೊಸದು)', pillClass: 'status-pill-pending' };
+      return { code: kn.isDelivered ? 'DELIVERED' : 'LIVE', label: kn.text, pillClass: kn.pillClass };
     }
 
     function getOrderDeliveryCharge(o) {
@@ -425,9 +437,7 @@
       return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
     }
 
-    function sortOrdersNewAndUnsentFirst(a, b) {
-      return getOrderTimeMs(b) - getOrderTimeMs(a);
-    }
+    function sortOrdersNewAndUnsentFirst(a, b) { return getOrderTimeMs(b) - getOrderTimeMs(a); }
     function sortNewFirst(a, b) { return getOrderTimeMs(b) - getOrderTimeMs(a); }
 
     function normalizeRegionText(val) {
@@ -475,6 +485,58 @@
       if (typeof hub?.isActive === 'boolean') return hub.isActive;
       if (typeof hub?.hubEnabled === 'boolean') return hub.hubEnabled;
       return String(hub?.status || 'ACTIVE').toUpperCase() !== 'DISABLED';
+    }
+
+    function isHubGpsOnline(hub) {
+      return Boolean(
+        hub?.gpsOnline || hub?.googleGpsOnline || hub?.liveGpsEnabled ||
+        (hub?.lat && hub?.lng) || (hub?.currentLat && hub?.currentLng)
+      );
+    }
+
+    function getHubMapsUrl(hub) {
+      const lat = hub?.lat ?? hub?.currentLat ?? hub?.latitude;
+      const lng = hub?.lng ?? hub?.currentLng ?? hub?.longitude;
+      if (lat && lng) return `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+      const q = [hub?.name, hub?.taluk, hub?.district, 'Karnataka'].filter(Boolean).join(', ');
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+    }
+
+    async function toggleHubGoogleGps(docId, hubId, hub) {
+      const nextState = !isHubGpsOnline(hub);
+      let lat = hub?.lat ?? hub?.currentLat ?? null;
+      let lng = hub?.lng ?? hub?.currentLng ?? null;
+
+      if (nextState && navigator.geolocation) {
+        try {
+          const pos = await new Promise((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6000 })
+          );
+          lat = pos.coords.latitude;
+          lng = pos.coords.longitude;
+        } catch (e) {}
+      }
+
+      const payload = {
+        gpsOnline: nextState,
+        googleGpsOnline: nextState,
+        liveGpsEnabled: nextState,
+        ...(lat && lng ? { lat, lng, currentLat: lat, currentLng: lng } : {}),
+        gpsUpdatedAtMs: Date.now(),
+        updatedAt: window.serverTimestamp()
+      };
+
+      allDeliveryBoys = allDeliveryBoys.map(h =>
+        (h.docId === docId || getHubId(h) === String(hubId)) ? { ...h, ...payload } : h
+      );
+      renderDeliveryBoys(allDeliveryBoys);
+
+      await window.setDoc(window.doc(window.db, "delivery_boys", String(docId)), payload, { merge: true }).catch(() => {});
+
+      if (nextState) {
+        const updatedHub = { ...hub, ...payload };
+        window.open(getHubMapsUrl(updatedHub), '_blank');
+      }
     }
 
     function findStrictTalukHubs(taluk, district) {
@@ -563,46 +625,15 @@
     }
 
     function loadMasterData() {
-      safeSnap("master_banners", snap => {
-        allBanners = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        renderBanners(allBanners);
-      });
-      safeSnap("withdraw_requests", snap => {
-        allWithdrawals = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        renderWithdrawals(allWithdrawals);
-      });
-      safeSnap("settlement_requests", snap => {
-        allSettlementRequests = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        renderSettlementRequests();
-        renderDeliveryBoys(allDeliveryBoys);
-      });
-      safeSnap("shop_memberships", snap => {
-        const map = {};
-        snap.docs.forEach(d => { map[String(d.id)] = d.data(); });
-        allShopMemberships = map;
-        renderShops(allShops);
-      });
-      safeSnap("shop_payout_confirmations", snap => {
-        allShopConfirmations = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        renderShops(allShops);
-      });
-      safeSnap("products", snap => {
-        allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderShops(allShops);
-      });
-      safeSnap("orders", snap => {
-        allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        autoCleanupExpiredOrders(allOrders);
-        processDataViews();
-      });
-      safeSnap("shop_owners", snap => {
-        allShops = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        processDataViews();
-      });
-      safeSnap("delivery_boys", snap => {
-        allDeliveryBoys = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-        processDataViews();
-      });
+      safeSnap("master_banners", snap => { allBanners = snap.docs.map(d => ({ docId: d.id, ...d.data() })); renderBanners(allBanners); });
+      safeSnap("withdraw_requests", snap => { allWithdrawals = snap.docs.map(d => ({ docId: d.id, ...d.data() })); renderWithdrawals(allWithdrawals); });
+      safeSnap("settlement_requests", snap => { allSettlementRequests = snap.docs.map(d => ({ docId: d.id, ...d.data() })); renderSettlementRequests(); renderDeliveryBoys(allDeliveryBoys); });
+      safeSnap("shop_memberships", snap => { const map = {}; snap.docs.forEach(d => { map[String(d.id)] = d.data(); }); allShopMemberships = map; renderShops(allShops); });
+      safeSnap("shop_payout_confirmations", snap => { allShopConfirmations = snap.docs.map(d => ({ docId: d.id, ...d.data() })); renderShops(allShops); });
+      safeSnap("products", snap => { allProducts = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderShops(allShops); });
+      safeSnap("orders", snap => { allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() })); autoCleanupExpiredOrders(allOrders); processDataViews(); });
+      safeSnap("shop_owners", snap => { allShops = snap.docs.map(d => ({ docId: d.id, ...d.data() })); processDataViews(); });
+      safeSnap("delivery_boys", snap => { allDeliveryBoys = snap.docs.map(d => ({ docId: d.id, ...d.data() })); processDataViews(); });
       safeSnap("customers_meta", snap => {
         const map = {};
         snap.forEach(d => map[d.id] = { docId: d.id, ...d.data() });
@@ -614,18 +645,7 @@
             .concat(Array.isArray(o.returnPhotos) ? o.returnPhotos : [])
             .concat([o.customerPhoto, o.idPhoto, o.aadhaarPhoto, o.productPhoto].filter(Boolean));
           if (!map[ph]) {
-            map[ph] = {
-              docId: ph,
-              name: o.customer?.name || o.receiverName || '',
-              phone: ph,
-              village: o.customer?.village || '',
-              taluk: o.customer?.taluk || '',
-              district: o.customer?.district || '',
-              ordersCount: 0,
-              returnsCount: 0,
-              permissionApproved: true,
-              photos
-            };
+            map[ph] = { docId: ph, name: o.customer?.name || o.receiverName || '', phone: ph, village: o.customer?.village || '', taluk: o.customer?.taluk || '', district: o.customer?.district || '', ordersCount: 0, returnsCount: 0, permissionApproved: true, photos };
           } else {
             map[ph].photos = Array.from(new Set([...(map[ph].photos || []), ...photos]));
           }
@@ -643,7 +663,12 @@
       return `
         <div class="relay-box">
           <b>🔁 ಲೈವ್ ರಿಲೇ:</b>
-          ${chain.map((leg, i) => `<div class="relay-leg">${i + 1}. <b>${leg.hubId || '-'}</b> (${leg.taluk || '-'}, ${leg.district || '-'}) • ${leg.action || ''} ${leg.dateLabel ? '(' + leg.dateLabel + ')' : ''}</div>`).join('')}
+          ${chain.map((leg, i) => {
+            const hubObj = allDeliveryBoys.find(h => getHubId(h) === String(leg.hubId || ''));
+            const phones = getHubPhones(hubObj);
+            const phoneTxt = phones.length ? ` • 📞 ${phones.join(', ')}` : '';
+            return `<div class="relay-leg">${i + 1}. <b>${leg.hubId || '-'}</b> (${leg.hubName || ''}, ${leg.taluk || '-'}, ${leg.district || '-'})${phoneTxt} • ${leg.action || ''} ${leg.dateLabel ? '(' + leg.dateLabel + ')' : ''}</div>`;
+          }).join('')}
         </div>`;
     }
 
@@ -662,13 +687,13 @@
       return `
         <div class="live-steps">
           <span class="live-step ${packedOk ? 'done' : ''}">1. ಪ್ಯಾಕ್ ${packedOk ? '✔' : ''}</span>
-          <span class="live-step ${pickupDone ? 'pickup-done' : (pickupSent ? 'warn' : '')}">2. ಪಿಕಪ್ ${pickupDone ? '✔' : (pickupSent ? '⏳' : '')}</span>
-          <span class="live-step ${hubOk ? 'done' : ''}">3. ಹಬ್ ${hubOk ? '✔' : ''}</span>
+          <span class="live-step ${pickupDone ? 'pickup-done' : (pickupSent ? 'warn' : '')}">2. ${pickupDone ? 'ಪಿಕಪ್ ಆಗಿದೆ ✔' : (pickupSent ? 'ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ ⏳' : 'ಪಿಕಪ್')}</span>
+          <span class="live-step ${hubOk ? 'done' : ''}">3. ${hubOk ? 'ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ ✔' : 'ಹಬ್'}</span>
           <span class="live-step ${boyOk ? 'done' : ''}">4. ಬಾಯ್ ${o.localBoyName || o.assignedDboyName ? '(' + (o.localBoyName || o.assignedDboyName) + ')' : (boyOk ? '✔' : '')}</span>
           ${tomorrow ? `<span class="live-step warn">📅 ನಾಳೆ</span>` : ''}
           ${cancelled ? `<span class="live-step bad">❌ ಕ್ಯಾನ್ಸಲ್</span>` : ''}
           ${returned ? `<span class="live-step bad">🔄 ರಿಟರ್ನ್</span>` : ''}
-          ${delivered ? `<span class="live-step done">✅ ಡೆಲಿವರಿ (${finalHub || ''})</span>` : ''}
+          ${delivered ? `<span class="live-step done">✓ ಡೆಲಿವರಿ ಆಗಿದೆ (${finalHub || ''})</span>` : ''}
         </div>`;
     }
 
@@ -687,7 +712,7 @@
       const el = document.getElementById('pickupOrdersContainer');
       if (!el) return;
       const list = sourceOrders
-        .filter(o => (isPickupDispatched(o) || isPickupCompleted(o)) && !isOrderDelivered(o) && !isOrderCancelled(o))
+        .filter(o => (isPickupDispatched(o) || isPickupCompleted(o) || isDispatchedToLocalByMaster(o)) && !isOrderDelivered(o) && !isOrderCancelled(o))
         .sort(sortNewFirst);
 
       if (!list.length) {
@@ -701,18 +726,18 @@
         const nextHub = allDeliveryBoys.find(h => getHubId(h) === String(o.deliveryBoyId || ''));
         const pickupPhones = getHubPhones(pickupHub);
         const nextPhones = getHubPhones(nextHub);
-        const st = getLiveOrderState(o);
+        const knStatus = getKannadaOrderActionStatus(o);
 
         return `
           <div class="card-box" style="border-left:4px solid var(--pickup);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="${st.pillClass}">${st.label}</span>
+              <span class="${knStatus.pillClass}">${knStatus.text}</span>
               <b>${o.orderId || o.id}</b>
             </div>
             <div style="margin-top:4px;"><b>${o.productName || ''}</b> (₹${getOrderItemOnlyPrice(o)} + ₹${getOrderDeliveryCharge(o)})</div>
             <div><b>📥 ಪಿಕಪ್ ಹಬ್ ID:</b> ${o.pickupHubId || '-'} • ${pickupHub?.name || o.pickupHubName || '-'} • <b>ತಾಲೂಕು:</b> ${pickupHub?.taluk || loc.shopTaluk || '-'}, <b>ಜಿಲ್ಲೆ:</b> ${pickupHub?.district || loc.shopDistrict || '-'}</div>
             ${renderPhoneButtonsHtml(pickupPhones, '📞 ಪಿಕಪ್')}
-            <div><b>🚚 ಮುಂದಿನ ಡೆಲಿವರಿ ಹಬ್ ID:</b> ${o.deliveryBoyId || '-'} • ${nextHub?.name || o.assignedDeliveryBoyName || '-'} • <b>ತಾಲೂಕು:</b> ${nextHub?.taluk || loc.custTaluk || '-'}, <b>ಜಿಲ್ಲೆ:</b> ${nextHub?.district || loc.custDistrict || '-'}</div>
+            <div><b>🚚 ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ (ID):</b> ${o.deliveryBoyId || '-'} • ${nextHub?.name || o.assignedDeliveryBoyName || '-'} • <b>ತಾಲೂಕು:</b> ${nextHub?.taluk || loc.custTaluk || '-'}, <b>ಜಿಲ್ಲೆ:</b> ${nextHub?.district || loc.custDistrict || '-'}</div>
             ${renderPhoneButtonsHtml(nextPhones, '📞 ಹಬ್')}
             <div><b>🛍️ ಗ್ರಾಹಕರು:</b> ${loc.custName} (${loc.custPhone || '-'}) • ${loc.custTaluk || '-'}, ${loc.custDistrict || '-'}, ${loc.custVillage || '-'}</div>
             ${loc.custPhone ? `<div class="phone-pills-row"><a class="phone-pill" href="tel:${loc.custPhone}">📞 ಗ್ರಾಹಕರಿಗೆ ಕರೆ</a></div>` : ''}
@@ -726,7 +751,7 @@
       if (!el) return;
       const f = normalizeRegionText(document.getElementById('localBoyQueueFilter')?.value || '');
       const list = sourceOrders
-        .filter(o => (isDispatchedToLocalByMaster(o) || isPickupDispatched(o) || isPickupCompleted(o)) && !isOrderDelivered(o) && !isOrderCancelled(o))
+        .filter(o => (isDispatchedToLocalByMaster(o) || isPickupDispatched(o) || isPickupCompleted(o) || isOrderTomorrow(o)) && !isOrderDelivered(o) && !isOrderCancelled(o))
         .filter(o => {
           if (!f) return true;
           const loc = getShopLocationInfo(o);
@@ -738,13 +763,16 @@
       if (!list.length) { el.innerHTML = '<div style="color:#555;">ಬಾಕಿ ರಿಲೇ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</div>'; return; }
       el.innerHTML = list.map(o => {
         const loc = getShopLocationInfo(o);
-        const st = getLiveOrderState(o);
+        const kn = getKannadaOrderActionStatus(o);
+        const nextHub = allDeliveryBoys.find(h => getHubId(h) === String(o.deliveryBoyId || ''));
+        const phones = getHubPhones(nextHub);
         return `<div style="background:#fff; border:1px solid #bbdefb; border-radius:6px; padding:5px 7px; margin-bottom:4px; font-size:0.73rem;">
           <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
             <b>📦 ${o.orderId || o.id}</b>
-            <span class="${st.pillClass}">${st.label}</span>
+            <span class="${kn.pillClass}">${kn.text}</span>
           </div>
           ${o.productName || ''} (₹${getOrderItemOnlyPrice(o)}) • <b>ಪಿಕಪ್:</b> ${o.pickupHubId || '-'} (${loc.shopTaluk}) → <b>ಡೆಲಿವರಿ:</b> ${o.deliveryBoyId || '-'} (${loc.custTaluk || loc.shopTaluk})
+          ${phones.length ? `<div>📞 ${phones.join(', ')}</div>` : ''}
           ${buildHubChainHtml(o)}
         </div>`;
       }).join('');
@@ -754,7 +782,6 @@
       const container = document.getElementById('ordersListContainer');
       const summary = document.getElementById('masterDeliveryChargeSummary');
 
-      // ಕೇವಲ ಹೊಸದಾಗಿ ಬಂದ ಪ್ಯಾಕ್ಡ್ ಆರ್ಡರ್‌ಗಳು ಮಾತ್ರ (ಪಿಕಪ್ ಕಳುಹಿಸಿದವು / ಹಬ್‌ಗೆ ಕಳುಹಿಸಿದವು / ಡೆಲಿವರಿ / ರಿಟರ್ನ್ / ಕ್ಯಾನ್ಸಲ್ ಮಾಯವಾಗುತ್ತವೆ)
       const activeOrders = (list || []).filter(o =>
         !isOrderDelivered(o) && !isOrderCancelled(o) && !isOrderReturned(o) &&
         !isDispatchedToLocalByMaster(o) && !isPickupDispatched(o) && !isPickupCompleted(o)
@@ -866,15 +893,15 @@
       chain.push({
         hubId, hubName: chosen.name || 'Hub',
         taluk: chosen.taluk || loc.shopTaluk || '', district: chosen.district || loc.shopDistrict || '',
-        action: 'ಪಿಕಪ್ ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ', atMs: Date.now()
+        action: 'ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ', atMs: Date.now()
       });
       await window.updateDoc(window.doc(window.db, "orders", orderId), {
         masterDispatchedToPickup: true, pickupSentToHub: true, pickupStatus: 'PICKUP_REQUESTED',
         pickupTaluk: loc.shopTaluk, pickupDistrict: loc.shopDistrict, pickupHubId: hubId,
         pickupHubName: `${chosen.name || 'Hub'} (${chosen.taluk || ''})`, pickupOtp: String(otp),
-        hubChain: chain, localDeliveryStatus: `ಪಿಕಪ್ ಕಳುಹಿಸಲಾಗಿದೆ (${hubId})`, updatedAt: window.serverTimestamp()
+        hubChain: chain, localDeliveryStatus: `ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ (${hubId})`, updatedAt: window.serverTimestamp()
       });
-      alert(`📥 ${chosen.name || 'Hub'} (ID: ${hubId}) ಹಬ್‌ಗೆ ಪಿಕಪ್ ಕಳುಹಿಸಲಾಗಿದೆ — ಈಗ ಇದು "📥 ಪಿಕಪ್ ಆರ್ಡರ್ಸ್" ಪೇಜ್‌ನಲ್ಲಿದೆ!`);
+      alert(`📥 ${chosen.name || 'Hub'} (ID: ${hubId}) ಹಬ್‌ಗೆ ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ — ಈಗ ಇದು "📥 ಪಿಕಪ್ ಆರ್ಡರ್ಸ್" ಪೇಜ್‌ನಲ್ಲಿದೆ!`);
     }
 
     function renderDeliveredHistory(list) {
@@ -885,15 +912,17 @@
       container.innerHTML = done.map(o => {
         const loc = getShopLocationInfo(o);
         const fHub = getFinalDeliveryHubId(o);
+        const hubObj = allDeliveryBoys.find(h => getHubId(h) === fHub);
         const cancelled = isOrderCancelled(o);
         const cInfo = cancelled ? getCancelReasonDetails(o) : null;
 
         return `
-          <div class="card-box compact-old-order" style="border-left:4px solid ${cancelled ? 'var(--danger)' : '#607d8b'};">
+          <div class="card-box compact-old-order" style="border-left:4px solid ${cancelled ? 'var(--danger)' : '#2e7d32'};">
             <div style="display:flex; justify-content:space-between;">
-              <span class="${cancelled ? 'status-pill-return' : 'status-pill-paid'}">${cancelled ? '❌ ಕ್ಯಾನ್ಸಲ್' : `✔ ಡೆಲಿವರಿ (ಹಬ್ ID: ${fHub || '-'})`}</span>
+              <span class="${cancelled ? 'status-pill-return' : 'status-pill-paid'}">${cancelled ? 'ಕ್ಯಾನ್ಸಲ್' : `✓ ಡೆಲಿವರಿ ಆಗಿದೆ (${hubObj?.taluk || loc.custTaluk || '-'} • ಹಬ್ ${fHub || '-'})`}</span>
               <button class="btn btn-danger" style="padding:2px 7px;" onclick="deleteRecord('orders','${o.id}','ಆರ್ಡರ್')">🗑️</button>
             </div>
+            ${!cancelled ? `<div class="delivered-check-banner"><input type="checkbox" checked disabled><span>✓ ಡೆಲಿವರಿ ಆಗಿದೆ (${hubObj?.name || 'ಹಬ್'} • ${hubObj?.taluk || loc.custTaluk || '-'})</span></div>` : ''}
             <b>${o.orderId || o.id}</b> — ${o.productName || ''} (₹${o.totalPrice || 0})<br>
             ${cancelled ? `<div style="margin:4px 0; padding:5px; background:#fff; border-radius:4px; border:1px solid #ef9a9a; color:#b71c1c; font-weight:700;">ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿದವರು: ${cInfo.who}<br>${cInfo.note}</div>` : ''}
             ${buildHubChainHtml(o)}
@@ -936,16 +965,16 @@
       chain.push({
         hubId: chosenId, hubName: chosen.name || 'Hub',
         taluk: chosen.taluk || targetTaluk || '', district: chosen.district || targetDist || '',
-        action: 'ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ', atMs: Date.now()
+        action: 'ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ', atMs: Date.now()
       });
       await window.updateDoc(window.doc(window.db, "orders", orderId), {
         deliveryMode: 'LOCAL', masterDispatchedToLocal: true, sentToLocalDeliveryBoy: true,
-        localDeliveryStatus: 'ತಾಲೂಕು ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+        localDeliveryStatus: 'ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ',
         shopTaluk: loc.shopTaluk, shopDistrict: loc.shopDistrict, assignedTaluk: targetTaluk, assignedDistrict: targetDist,
         deliveryBoyId: chosenId, currentHubId: chosenId, assignedDeliveryBoyName: `${chosen.name || 'Hub'} (${chosen.taluk || ''})`,
         targetDeliveryBoyIds: targetIds, hubChain: chain, dispatchedToLocalAt: Date.now(), updatedAt: window.serverTimestamp()
       });
-      alert(`✅ ${chosen.name || 'Hub'} (ID: ${chosenId}) ಡೆಲಿವರಿ ಹಬ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!`);
+      alert(`✅ ${chosen.name || 'Hub'} (ID: ${chosenId}) ಮುಂದಿನ ಹಬ್ಬಿಗೆ ಕಳಸಲಾಗಿದೆ!`);
     }
 
     async function saveDtdcAwb(orderId) {
@@ -979,10 +1008,7 @@
     }
 
     async function toggleHubPermission(docId, hubId, approve) {
-      const payload = {
-        permissionApproved: approve, isActive: approve, hubEnabled: approve,
-        status: approve ? 'ACTIVE' : 'DISABLED', updatedAt: window.serverTimestamp()
-      };
+      const payload = { permissionApproved: approve, isActive: approve, hubEnabled: approve, status: approve ? 'ACTIVE' : 'DISABLED', updatedAt: window.serverTimestamp() };
       allDeliveryBoys = allDeliveryBoys.map(h => (h.docId === docId || getHubId(h) === String(hubId)) ? { ...h, ...payload } : h);
       renderDeliveryBoys(allDeliveryBoys);
       renderOrders(allOrders.filter(isOrderPackedByShop));
@@ -1002,6 +1028,7 @@
         const hubId = getHubId(hub);
         const hubTalukNorm = normalizeRegionText(hub.taluk || hub.assignedTaluk);
         const hubOn = isHubPermissionActive(hub);
+        const gpsOn = isHubGpsOnline(hub);
         const hubPhones = getHubPhones(hub);
 
         const activeWorkers = allDeliveryBoys.filter(w =>
@@ -1011,6 +1038,8 @@
         let finalDeliveredOrders = allOrders.filter(o =>
           isOrderDelivered(o) && !isOrderReturned(o) && !isOrderCancelled(o) && getFinalDeliveryHubId(o) === hubId
         );
+        const todayDeliveredCount = finalDeliveredOrders.filter(isTodayOrder).length;
+
         if (dateVal) {
           finalDeliveredOrders = finalDeliveredOrders.filter(o => {
             const ms = getOrderTimeMs(o);
@@ -1026,8 +1055,17 @@
           )
         );
 
+        const totalHubOrdersCount = hubOrders.length;
         const deliveredCount = finalDeliveredOrders.length;
-        const returnCount = hubOrders.filter(o => isOrderReturned(o) || isOrderCancelled(o)).length;
+        const remainingDeliveryMinus = Math.max(0, totalHubOrdersCount - deliveredCount);
+
+        const returnOrders = hubOrders.filter(o => isOrderReturned(o) || isOrderCancelled(o));
+        const returnCount = returnOrders.length;
+        const returnForwardedCount = returnOrders.filter(o =>
+          o.returnForwarded || o.returnSentNextHub || o.returnPickedUpByBoy || o.status === 'RETURN_COMPLETED'
+        ).length;
+        const returnRemainingMinus = Math.max(0, returnCount - returnForwardedCount);
+
         const pendingSettled = finalDeliveredOrders.filter(o => !o.paymentSettled);
         const pendingReturned = hubOrders.filter(o => isOrderReturned(o) && o.status === 'RETURN_COMPLETED' && !o.paymentSettled);
         const todayDue = pendingSettled.filter(isTodayOrder).reduce((s, o) => s + Number(o.totalPrice || 0), 0);
@@ -1061,12 +1099,26 @@
               </div>
             </div>
 
+            <div class="gps-row">
+              <button type="button" class="btn btn-gps ${gpsOn ? 'online' : ''}" onclick="toggleHubGoogleGps('${hub.docId}','${hubId}', allDeliveryBoys.find(x=>getHubId(x)==='${hubId}') || {})">
+                📍 Google GPS ${gpsOn ? 'ON' : 'OFF'}
+              </button>
+              <span class="gps-status-badge ${gpsOn ? 'online' : ''}">${gpsOn ? '🟢 GPS ಆನ್ಲೈನ್ ಬಂದಿದೆ' : '⚪ GPS ಆಫ್'}</span>
+              <a class="btn btn-primary" href="${getHubMapsUrl(hub)}" target="_blank" rel="noopener">🗺️ ಮ್ಯಾಪ್ ತೆರೆಯಿರಿ</a>
+            </div>
+
             ${renderPhoneButtonsHtml(hubPhones, '📞')}
 
             <div class="metrics-grid-3">
-              <div class="metric-box"><small>ಡೆಲಿವರಿ</small><b>${deliveredCount}</b></div>
-              <div class="metric-box"><small>ರಿಟರ್ನ್</small><b style="color:#c62828;">${returnCount}</b></div>
-              <div class="metric-box"><small>ಬಾಯ್ಸ್</small><b>${activeWorkers.length}</b></div>
+              <div class="metric-box"><small>ಒಟ್ಟು ಆರ್ಡರ್</small><b>${totalHubOrdersCount}</b></div>
+              <div class="metric-box"><small>ಇವತ್ತು ಡೆಲಿವರಿ</small><b style="color:#2e7d32;">${todayDeliveredCount}</b></div>
+              <div class="metric-box"><small>ಡೆಲಿವರಿ ಬಾಕಿ (-)</small><b style="color:#e65100;">-${remainingDeliveryMinus}</b></div>
+            </div>
+
+            <div class="metrics-grid-3">
+              <div class="metric-box"><small>ರಿಟರ್ನ್ ಆರ್ಡರ್</small><b style="color:#c62828;">${returnCount}</b></div>
+              <div class="metric-box"><small>ಮುಂದೆ ಕಳಿಸಿದ್ದು</small><b>${returnForwardedCount}</b></div>
+              <div class="metric-box"><small>ರಿಟರ್ನ್ ಬಾಕಿ (-)</small><b style="color:#b71c1c;">-${returnRemainingMinus}</b></div>
             </div>
 
             <div class="metrics-grid-2">
@@ -1078,7 +1130,7 @@
               <label style="font-size:0.7rem;">ಡೆಲಿವರಿ ₹:<input type="number" id="hub_del_${hub.docId}" value="${delCharge}" style="width:54px; padding:2px; text-align:center;"></label>
               <label style="font-size:0.7rem;">ರಿಟರ್ನ್ ₹:<input type="number" id="hub_ret_${hub.docId}" value="${retCharge}" style="width:54px; padding:2px; text-align:center;"></label>
               <button class="btn btn-primary" onclick="saveHubRatesAndSync('${hub.docId}','${hubId}')">💾 ಸೇವ್</button>
-              <span style="font-size:0.68rem; color:#e65100; font-weight:700;">Today: ₹${todayDue}</span>
+              <span style="font-size:0.68rem; color:#e65100; font-weight:700;">Today: ₹${todayDue} • Boys: ${activeWorkers.length}</span>
             </div>
 
             <div class="dboy-docs-grid">
@@ -1099,29 +1151,19 @@
     async function saveHubRatesAndSync(docId, hubId) {
       const delVal = Math.max(0, Number(document.getElementById(`hub_del_${docId}`)?.value || 0));
       const retVal = Math.max(0, Number(document.getElementById(`hub_ret_${docId}`)?.value || 0));
-      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-        deliveryChargePerOrder: delVal, customRate: delVal, returnChargePerOrder: retVal
-      });
-      await window.setDoc(window.doc(window.db, "settings", "delivery_charges"), {
-        deliveryCharge: delVal, returnCharge: retVal, updatedAt: window.serverTimestamp()
-      }, { merge: true });
+      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), { deliveryChargePerOrder: delVal, customRate: delVal, returnChargePerOrder: retVal });
+      await window.setDoc(window.doc(window.db, "settings", "delivery_charges"), { deliveryCharge: delVal, returnCharge: retVal, updatedAt: window.serverTimestamp() }, { merge: true });
       alert(`✅ ಹಬ್ ID ${hubId}: ಡೆಲಿವರಿ ₹${delVal}, ರಿಟರ್ನ್ ₹${retVal} ಸೇವ್ & ಸಿಂಕ್ ಆಗಿದೆ!`);
     }
 
     async function payHubCommissionZero(docId, hubId, name, rawCommission) {
-      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-        commissionStatus: 'PAID_SUCCESS', commissionPaidOffset: Number(rawCommission || 0), lastCommissionPaidAtMs: Date.now()
-      });
-      await window.addDoc(window.collection(window.db, "settlement_requests"), {
-        partnerId: String(hubId), partnerName: name, status: 'PAID_OK', commissionEarned: 0, netPayToMaster: 0, approvedAtMs: Date.now()
-      }).catch(() => {});
+      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), { commissionStatus: 'PAID_SUCCESS', commissionPaidOffset: Number(rawCommission || 0), lastCommissionPaidAtMs: Date.now() });
+      await window.addDoc(window.collection(window.db, "settlement_requests"), { partnerId: String(hubId), partnerName: name, status: 'PAID_OK', commissionEarned: 0, netPayToMaster: 0, approvedAtMs: Date.now() }).catch(() => {});
       alert(`✅ ${name} (ID: ${hubId}) ಕಮಿಷನ್ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ — ಈಗ ₹0!`);
     }
 
     async function markHubPaidOk(docId, hubId, name) {
-      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), {
-        paymentStatus: 'PAID_OK', isPaid: true, lastPaidAtMs: Date.now()
-      });
+      await window.updateDoc(window.doc(window.db, "delivery_boys", docId), { paymentStatus: 'PAID_OK', isPaid: true, lastPaidAtMs: Date.now() });
       for (const s of allSettlementRequests.filter(x => String(x.partnerId) === String(hubId) && x.status === 'PENDING')) {
         await window.updateDoc(window.doc(window.db, "settlement_requests", s.docId), { status: 'PAID_OK', netPayToMaster: 0, approvedAtMs: Date.now() }).catch(() => {});
       }
@@ -1138,25 +1180,14 @@
       if (mem && String(mem.status || '').toUpperCase() === 'APPROVED') return true;
       const conf = allShopConfirmations.find(c => String(c.shopId) === sId && c.type === 'MEMBERSHIP');
       if (conf && typeof conf.membershipApproved === 'boolean') return conf.membershipApproved;
-      return Boolean(
-        shop?.isPaid === true || shop?.membershipApproved === true || shop?.isMember === true ||
-        shop?.hasMembership === true || shop?.permissionGranted === true || shop?.canUpload === true ||
-        String(shop?.membershipStatus || '').toUpperCase() === 'APPROVED'
-      );
+      return Boolean(shop?.isPaid === true || shop?.membershipApproved === true || shop?.isMember === true || shop?.hasMembership === true || shop?.permissionGranted === true || shop?.canUpload === true || String(shop?.membershipStatus || '').toUpperCase() === 'APPROVED');
     }
 
     async function toggleShopMembershipPermission(docId, sId, shopName, approve) {
-      const payload = {
-        shopId: String(sId), shopName: shopName || 'ಅಂಗಡಿ',
-        isPaid: approve, membershipApproved: approve, approved: approve, isApproved: approve,
-        membershipStatus: approve ? 'APPROVED' : 'PENDING', status: approve ? 'APPROVED' : 'PENDING',
-        isMember: approve, hasMembership: approve, permissionGranted: approve, canUpload: approve,
-        membershipUpdatedAtMs: Date.now(), updatedAt: window.serverTimestamp()
-      };
+      const payload = { shopId: String(sId), shopName: shopName || 'ಅಂಗಡಿ', isPaid: approve, membershipApproved: approve, approved: approve, isApproved: approve, membershipStatus: approve ? 'APPROVED' : 'PENDING', status: approve ? 'APPROVED' : 'PENDING', isMember: approve, hasMembership: approve, permissionGranted: approve, canUpload: approve, membershipUpdatedAtMs: Date.now(), updatedAt: window.serverTimestamp() };
       allShopMemberships[String(sId)] = { ...(allShopMemberships[String(sId)] || {}), ...payload };
       allShops = allShops.map(s => (getShopId(s) === String(sId) || s.docId === docId) ? { ...s, ...payload } : s);
       renderShops(allShops);
-
       await Promise.all([
         window.setDoc(window.doc(window.db, "shop_owners", String(docId)), payload, { merge: true }).catch(() => {}),
         window.setDoc(window.doc(window.db, "shop_owners", String(sId)), payload, { merge: true }).catch(() => {}),
@@ -1175,14 +1206,9 @@
         const shopProductsCount = allProducts.filter(p => String(p.shopId) === sId).length;
         const shopOrders = allOrders.filter(o => String(o.shopId) === sId);
         const deliveredCount = shopOrders.filter(isOrderDelivered).length;
-
         const sales = shopOrders.filter(o => isOrderSettledForShopPayout(o) && !isOrderReturned(o) && !isOrderCancelled(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
         const retMinus = shopOrders.filter(o => isOrderReturned(o) || isOrderCancelled(o)).reduce((a, o) => a + getOrderItemOnlyPrice(o), 0);
-
-        const latestPayoutReq = allShopConfirmations
-          .filter(x => String(x.shopId) === sId && x.type === 'PAYOUT')
-          .sort((a, b) => (b.sentAtMs || 0) - (a.sentAtMs || 0))[0];
-
+        const latestPayoutReq = allShopConfirmations.filter(x => String(x.shopId) === sId && x.type === 'PAYOUT').sort((a, b) => (b.sentAtMs || 0) - (a.sentAtMs || 0))[0];
         const isPaidZero = Boolean(s.payoutZeroed || (latestPayoutReq && latestPayoutReq.status === 'PAID_LIVE'));
         const net = isPaidZero ? 0 : Math.max(0, sales - retMinus);
         const commissionAmount = isPaidZero ? 0 : Math.round(net * comm / 100);
@@ -1190,58 +1216,38 @@
         const settledPaid = Number(s.settledShopAmount || 0);
         const rawDue = isPaidZero ? 0 : Math.max(0, payoutBeforeOffset - settledPaid);
         const due = rawDue;
-
         const lastPaidAmt = Number(latestPayoutReq?.amount ?? s.lastPayoutAmount ?? 0);
         const lastPaidMethod = latestPayoutReq?.paymentMethod || s.lastPaymentMethod || 'UPI/QR';
         const lastPaidUpi = latestPayoutReq?.upiId || s.upiId || '';
         const shopQr = s.qrPhoto || s.qrCodePhoto || '';
-
         const memberActive = isShopMembershipActive(s);
         const shopPhoto = s.shopPhoto || s.photo || s.imageUrl || s.logo || '';
         const phone = s.phone || s.mobile || s.ownerPhone || '';
-
-        const payoutStatusPill = isPaidZero
-          ? `<span class="status-pill-paid">✅ ಪೇಮೆಂಟ್ ₹0 (ಪಾವತಿಯಾಗಿದೆ: ₹${lastPaidAmt} • ${lastPaidMethod})</span>`
-          : (due === 0 ? `<span class="status-pill-paid">✔ ಪೇಮೆಂಟ್ ₹0</span>` : `<span class="status-pill-pending">⏳ ಬಾಕಿ ₹${due}</span>`);
+        const payoutStatusPill = isPaidZero ? `<span class="status-pill-paid">✅ ಪೇಮೆಂಟ್ ₹0 (ಪಾವತಿಯಾಗಿದೆ: ₹${lastPaidAmt} • ${lastPaidMethod})</span>` : (due === 0 ? `<span class="status-pill-paid">✔ ಪೇಮೆಂಟ್ ₹0</span>` : `<span class="status-pill-pending">⏳ ಬಾಕಿ ₹${due}</span>`);
 
         return `
           <div class="card-box" style="border-left:4px solid var(--secondary);">
             <div class="shop-header-row">
               <img src="${shopPhoto || 'logo.png'}" class="shop-photo-thumb" onclick="openImageModal('${escapeHtmlAttr(shopPhoto || 'logo.png')}','${escapeHtmlAttr((s.shopName || 'ಅಂಗಡಿ') + ' - ಫೋಟೋ')}')">
               <div style="flex:1;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <b>${s.shopName || 'ಅಂಗಡಿ'}</b>
-                  ${payoutStatusPill}
-                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;"><b>${s.shopName || 'ಅಂಗಡಿ'}</b>${payoutStatusPill}</div>
                 <div style="font-size:0.73rem; color:#455a64;">ID: <b>${sId}</b> • ${s.taluk || '-'} • 📞 <b>${phone || '-'}</b> ${phone ? `<a class="btn btn-call" style="padding:1px 6px;" href="tel:${phone}">📞</a>` : ''}</div>
               </div>
             </div>
-
-            ${(shopQr || lastPaidUpi || isPaidZero) ? `
-              <div class="refund-qr-box" style="background:#e8f5e9; border-color:#81c784; margin-bottom:6px;">
-                ${shopQr ? `<img src="${shopQr}" onclick="openImageModal('${escapeHtmlAttr(shopQr)}','ಅಂಗಡಿ QR')">` : ''}
-                <div style="flex:1; font-size:0.72rem;">
-                  <b>💳 UPI:</b> ${lastPaidUpi || 'QR/UPI'}<br>
-                  <b>💰 ಪಾವತಿಯಾದ ಮೊತ್ತ:</b> ₹${lastPaidAmt} (${isPaidZero ? 'ಲೈವ್ ಪಾವತಿಯಾಗಿದೆ' : 'ಬಾಕಿ'})
-                </div>
-              </div>` : ''}
-
+            ${(shopQr || lastPaidUpi || isPaidZero) ? `<div class="refund-qr-box" style="background:#e8f5e9; border-color:#81c784; margin-bottom:6px;">${shopQr ? `<img src="${shopQr}" onclick="openImageModal('${escapeHtmlAttr(shopQr)}','ಅಂಗಡಿ QR')">` : ''}<div style="flex:1; font-size:0.72rem;"><b>💳 UPI:</b> ${lastPaidUpi || 'QR/UPI'}<br><b>💰 ಪಾವತಿಯಾದ ಮೊತ್ತ:</b> ₹${lastPaidAmt} (${isPaidZero ? 'ಲೈವ್ ಪಾವತಿಯಾಗಿದೆ' : 'ಬಾಕಿ'})</div></div>` : ''}
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#f0f4f8; padding:5px 8px; border-radius:6px; margin-bottom:5px; flex-wrap:wrap;">
               <span style="font-size:0.73rem; font-weight:700;">${memberActive ? '🟢 ಮೆಂಬರ್ಶಿಪ್ ON' : '🔴 ಮೆಂಬರ್ಶಿಪ್ OFF'}</span>
               <button class="btn ${memberActive ? 'btn-warning' : 'btn-primary'}" onclick="toggleShopMembershipPermission('${s.docId}','${sId}','${escapeHtmlAttr(s.shopName || 'ಅಂಗಡಿ')}',${!memberActive})">${memberActive ? '⏸️ ಆಫ್' : '🎫 ಕೊಡಿ'}</button>
             </div>
-
             <div class="metrics-grid-3">
               <div class="metric-box"><small>ವಸ್ತುಗಳು</small><b>${shopProductsCount}</b></div>
               <div class="metric-box"><small>ಡೆಲಿವರಿ</small><b>${deliveredCount}</b></div>
               <div class="metric-box"><small>ಕಮಿಷನ್ (${comm}%)</small><b style="color:#e65100;">-₹${commissionAmount}</b></div>
             </div>
-
             <div class="metrics-grid-2">
               <div class="metric-box"><small>ಸೇಲ್ಸ್ (-₹${retMinus} ರಿಟರ್ನ್)</small><b>₹${net}</b></div>
               <div class="metric-box"><small>ಮಾಲೀಕರಿಗೆ ಬಾಕಿ</small><b style="color:#2e7d32;">₹${due}</b></div>
             </div>
-
             <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
               <input type="number" id="comm_input_${s.docId}" value="${comm}" min="0" max="100" style="width:64px; padding:4px; border:1px solid #bbb; border-radius:4px; text-align:center; font-weight:bold;">
               <button class="btn btn-primary" onclick="saveShopCommission('${s.docId}','${sId}')">💾 %</button>
@@ -1262,27 +1268,12 @@
     async function payShopOwnerNow(docId, sId, name, payoutBeforeOffset, rawDue) {
       const paidAmount = Number(rawDue ?? payoutBeforeOffset ?? 0);
       const reqId = `${sId}_payout_request`;
-      const payload = {
-        shopId: String(sId), shopName: name, type: 'PAYOUT', amount: paidAmount,
-        commissionDue: 0, balanceDue: 0, targetSettledAmount: 0,
-        paymentMethod: 'UPI / QR',
-        message: `ನಿಮಗೆ ₹${paidAmount} ಪೇಮೆಂಟ್ ಆಗಿದೆ (UPI/QR ಮೂಲಕ). ಈಗ ಬಾಕಿ ₹0.`,
-        status: 'PAID_LIVE', shopConfirmed: true, masterConfirmed: true,
-        sentAtMs: Date.now(), updatedAt: window.serverTimestamp()
-      };
+      const payload = { shopId: String(sId), shopName: name, type: 'PAYOUT', amount: paidAmount, commissionDue: 0, balanceDue: 0, targetSettledAmount: 0, paymentMethod: 'UPI / QR', message: `ನಿಮಗೆ ₹${paidAmount} ಪೇಮೆಂಟ್ ಆಗಿದೆ (UPI/QR ಮೂಲಕ). ಈಗ ಬಾಕಿ ₹0.`, status: 'PAID_LIVE', shopConfirmed: true, masterConfirmed: true, sentAtMs: Date.now(), updatedAt: window.serverTimestamp() };
       await window.setDoc(window.doc(window.db, "shop_payout_confirmations", reqId), payload, { merge: true });
-
-      await window.updateDoc(window.doc(window.db, "shop_owners", docId), {
-        pendingPayout: 0, settledShopAmount: Number(payoutBeforeOffset || 0),
-        payoutZeroed: true, commissionPercent: 0,
-        payoutRequestStatus: 'PAID_LIVE', lastPayoutAmount: paidAmount,
-        lastPaymentMethod: 'UPI / QR', lastPayoutSentAtMs: Date.now()
-      }).catch(() => {});
-
+      await window.updateDoc(window.doc(window.db, "shop_owners", docId), { pendingPayout: 0, settledShopAmount: Number(payoutBeforeOffset || 0), payoutZeroed: true, commissionPercent: 0, payoutRequestStatus: 'PAID_LIVE', lastPayoutAmount: paidAmount, lastPaymentMethod: 'UPI / QR', lastPayoutSentAtMs: Date.now() }).catch(() => {});
       for (const o of allOrders.filter(x => String(x.shopId) === String(sId) && isOrderSettledForShopPayout(x) && !x.shopPaidSettled)) {
         await window.updateDoc(window.doc(window.db, "orders", o.id), { shopPaidSettled: true }).catch(() => {});
       }
-
       alert(`✅ ${name} (ID: ${sId}) ಅವರಿಗೆ ₹${paidAmount} ಪೇಮೆಂಟ್ ಆಗಿದೆ — ಕಮಿಷನ್ ಮತ್ತು ಟೋಟಲ್ ಬಾಕಿ ಈಗ ₹0!`);
     }
 
@@ -1316,12 +1307,8 @@
     function renderBanners(list) {
       document.getElementById('bannersListContainer').innerHTML = list.map(b => `<div class="card-box"><b>ID: ${b.shopId || ''}</b><div class="banner-preview-box"><img src="${b.imageUrl}" class="banner-preview-img"></div><button class="btn btn-danger" onclick="deleteRecord('master_banners','${b.docId}','ಬ್ಯಾನರ್')">ಡಿಲೀಟ್</button></div>`).join('');
     }
-    async function deleteRecord(col, id, label) {
-      if (confirm(`${label} ಡಿಲೀಟ್ ಮಾಡಬೇಕೇ?`)) await window.deleteDoc(window.doc(window.db, col, id));
-    }
-    function renderWithdrawals(list) {
-      document.getElementById('withdrawListContainer').innerHTML = list.map(w => `<div class="card-box">${w.phone || ''} • ₹${w.amount || 0} • ${w.upiId || ''} ${w.status !== 'APPROVED' ? `<button class="btn btn-success" onclick="approveWithdrawal('${w.docId}')">✔</button>` : `<span class="status-pill-paid">OK</span>`}</div>`).join('');
-    }
+    async function deleteRecord(col, id, label) { if (confirm(`${label} ಡಿಲೀಟ್ ಮಾಡಬೇಕೇ?`)) await window.deleteDoc(window.doc(window.db, col, id)); }
+    function renderWithdrawals(list) { document.getElementById('withdrawListContainer').innerHTML = list.map(w => `<div class="card-box">${w.phone || ''} • ₹${w.amount || 0} • ${w.upiId || ''} ${w.status !== 'APPROVED' ? `<button class="btn btn-success" onclick="approveWithdrawal('${w.docId}')">✔</button>` : `<span class="status-pill-paid">OK</span>`}</div>`).join(''); }
     async function approveWithdrawal(id) { await window.updateDoc(window.doc(window.db, "withdraw_requests", id), { status: 'APPROVED' }); }
 
     async function toggleCustomerPermission(docId, approve) {
@@ -1361,10 +1348,7 @@
 
     function renderReturnsTab(orders) {
       const ret = orders.filter(o => isOrderReturned(o) || o.isExchange).sort(sortNewFirst);
-      if (!ret.length) {
-        document.getElementById('returnsListContainer').innerHTML = '<p style="text-align:center;color:#777;">ರಿಟರ್ನ್ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</p>';
-        return;
-      }
+      if (!ret.length) { document.getElementById('returnsListContainer').innerHTML = '<p style="text-align:center;color:#777;">ರಿಟರ್ನ್ ಆರ್ಡರ್‌ಗಳಿಲ್ಲ.</p>'; return; }
       document.getElementById('returnsListContainer').innerHTML = ret.map(o => {
         const st = getLiveOrderState(o);
         const custUpi = o.customerUpi || o.refundUpi || o.customer?.upiId || 'UPI ಇಲ್ಲ';
@@ -1372,33 +1356,19 @@
         const targetHub = o.returnDboyId || o.pickupHubId || o.deliveryBoyId || '';
         const amt = Number(o.totalPrice || o.basePrice || 0);
         const reachedShop = Boolean(o.returnReachedShop || o.shopReceivedReturn || o.status === 'RETURN_COMPLETED');
-
         return `
           <div class="card-box" style="border-left:4px solid var(--danger);">
-            <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-              <span class="${st.pillClass}">${st.label}</span>
-              <b>${o.orderId || o.id}</b> • ₹${amt}
-            </div>
+            <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span class="${st.pillClass}">${st.label}</span><b>${o.orderId || o.id}</b> • ₹${amt}</div>
             <div style="margin-top:4px;"><b>${o.productName || ''}</b> • ಗ್ರಾಹಕರು: ${o.customer?.name || ''} (${o.customer?.phone || ''})</div>
-            <div style="margin-top:4px; padding:5px; background:#fff; border-radius:5px; border:1px solid #cfd8dc; font-size:0.73rem;">
-              <b>📡 ಲೈವ್ ರಿಟರ್ನ್ ಸ್ಥಿತಿ:</b> ಹಬ್ <b>${targetHub || '-'}</b> → ${reachedShop ? '<span class="status-pill-paid">✅ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿದೆ</span>' : '<span class="status-pill-pending">⏳ ಇನ್ನೂ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿಲ್ಲ</span>'}
-            </div>
+            <div style="margin-top:4px; padding:5px; background:#fff; border-radius:5px; border:1px solid #cfd8dc; font-size:0.73rem;"><b>📡 ಲೈವ್ ರಿಟರ್ನ್ ಸ್ಥಿತಿ:</b> ಹಬ್ <b>${targetHub || '-'}</b> → ${reachedShop ? '<span class="status-pill-paid">✅ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿದೆ</span>' : '<span class="status-pill-pending">⏳ ಇನ್ನೂ ಅಂಗಡಿಯವರಿಗೆ ತಲುಪಿಲ್ಲ</span>'}</div>
             ${buildHubChainHtml(o)}
             <div class="refund-qr-box">
               ${custQr ? `<img src="${custQr}" onclick="openImageModal('${escapeHtmlAttr(custQr)}','ಗ್ರಾಹಕರ QR')">` : ''}
-              <div style="flex:1; font-size:0.74rem;">
-                <b>💳 ಗ್ರಾಹಕರ UPI:</b> ${custUpi}<br>
-                <b>💰 ರಿಫಂಡ್ ಮೊತ್ತ:</b> ₹${amt}
-              </div>
-              ${o.refundPaymentSuccess
-                ? `<span class="status-pill-paid">✅ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್</span>`
-                : `<button class="btn btn-success" onclick="markReturnPaymentSuccess('${o.id}','${o.customer?.phone || ''}',${amt})">✔ ಪೇಮೆಂಟ್ OK</button>`
-              }
+              <div style="flex:1; font-size:0.74rem;"><b>💳 ಗ್ರಾಹಕರ UPI:</b> ${custUpi}<br><b>💰 ರಿಫಂಡ್ ಮೊತ್ತ:</b> ₹${amt}</div>
+              ${o.refundPaymentSuccess ? `<span class="status-pill-paid">✅ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್</span>` : `<button class="btn btn-success" onclick="markReturnPaymentSuccess('${o.id}','${o.customer?.phone || ''}',${amt})">✔ ಪೇಮೆಂಟ್ OK</button>`}
             </div>
             <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-              <button class="btn btn-pickup" style="flex:1;" onclick="dispatchReturnPickupToOwner('${o.id}','${targetHub}')">
-                ${o.returnPickupDispatched ? '🔁 ರಿಟರ್ನ್ ಪಿಕಪ್ ಮರುಕಳಿಸಿ' : `🔄 ರಿಟರ್ನ್ ಪಿಕಪ್ ಕಳಿಸಿ (${targetHub || 'Hub'})`}
-              </button>
+              <button class="btn btn-pickup" style="flex:1;" onclick="dispatchReturnPickupToOwner('${o.id}','${targetHub}')">${o.returnPickupDispatched ? '🔁 ರಿಟರ್ನ್ ಪಿಕಪ್ ಮರುಕಳಿಸಿ' : `🔄 ರಿಟರ್ನ್ ಪಿಕಪ್ ಕಳಿಸಿ (${targetHub || 'Hub'})`}</button>
             </div>
           </div>`;
       }).join('');
@@ -1407,64 +1377,32 @@
     async function dispatchReturnPickupToOwner(orderId, targetHubId) {
       const o = allOrders.find(x => x.id === orderId) || {};
       const hubId = String(targetHubId || o.pickupHubId || o.deliveryBoyId || '');
-      await window.updateDoc(window.doc(window.db, "orders", orderId), {
-        returnPickupDispatched: true, returnDboyId: hubId,
-        returnStatus: 'RETURN_PICKUP_REQUESTED',
-        localDeliveryStatus: `ರಿಟರ್ನ್ ಪಿಕಪ್ ಕಳುಹಿಸಲಾಗಿದೆ (${hubId || 'Hub'})`,
-        updatedAt: window.serverTimestamp()
-      });
-      alert(`🔄 ರಿಟರ್ನ್ ಪಿಕಪ್ ಸಂದೇಶ ${hubId || 'ಸಂಬಂಧಪಟ್ಟ'} ಅವರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ!`);
+      await window.updateDoc(window.doc(window.db, "orders", orderId), { returnPickupDispatched: true, returnDboyId: hubId, returnStatus: 'RETURN_PICKUP_REQUESTED', localDeliveryStatus: `ರಿಟರ್ನ್ ಪಿಕಪ್ ಕಳಸಲಾಗಿದೆ (${hubId || 'Hub'})`, updatedAt: window.serverTimestamp() });
+      alert(`🔄 ರಿಟರ್ನ್ ಪಿಕಪ್ ಸಂದೇಶ ${hubId || 'ಸಂಬಂಧಪಟ್ಟ'} ಅವರಿಗೆ ಕಳಸಲಾಗಿದೆ!`);
     }
 
     async function markReturnPaymentSuccess(id, phone, amount) {
-      await window.updateDoc(window.doc(window.db, "orders", id), {
-        refundPaymentSuccess: true, returnPaymentStatus: 'SUCCESS',
-        refundPaidAtMs: Date.now(), updatedAt: window.serverTimestamp()
-      });
-      if (phone) {
-        await window.setDoc(window.doc(window.db, "customers_meta", String(phone)), {
-          lastRefundStatus: 'SUCCESS', lastRefundAmount: Number(amount || 0), updatedAt: window.serverTimestamp()
-        }, { merge: true }).catch(() => {});
-      }
+      await window.updateDoc(window.doc(window.db, "orders", id), { refundPaymentSuccess: true, returnPaymentStatus: 'SUCCESS', refundPaidAtMs: Date.now(), updatedAt: window.serverTimestamp() });
+      if (phone) await window.setDoc(window.doc(window.db, "customers_meta", String(phone)), { lastRefundStatus: 'SUCCESS', lastRefundAmount: Number(amount || 0), updatedAt: window.serverTimestamp() }, { merge: true }).catch(() => {});
       alert("✅ ಗ್ರಾಹಕರ ರಿಟರ್ನ್ ಪೇಮೆಂಟ್ ಸಕ್ಸಸ್‌ಫುಲ್ ಆಗಿದೆ!");
     }
 
     function openImageModal(src, title) {
       if (!src) return;
-      currentModalSrc = src;
-      currentModalTitle = title || 'Document';
+      currentModalSrc = src; currentModalTitle = title || 'Document';
       document.getElementById('modalTitle').innerText = currentModalTitle;
-      const img = document.getElementById('modalImgSrc');
-      img.style.transform = 'scale(1)';
-      img.src = src;
+      const img = document.getElementById('modalImgSrc'); img.style.transform = 'scale(1)'; img.src = src;
       document.getElementById('imageModal').style.display = 'flex';
     }
     function closeImageModal() { document.getElementById('imageModal').style.display = 'none'; }
     function toggleZoom(img) { img.style.transform = img.style.transform === 'scale(1.7)' ? 'scale(1)' : 'scale(1.7)'; }
-
-    function downloadDocImage() {
-      if (!currentModalSrc) return;
-      const a = document.createElement('a');
-      a.href = currentModalSrc;
-      a.download = `${currentModalTitle.replace(/\s+/g, '_')}.jpg`;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    }
-    function downloadDocAsPdf() {
-      if (!currentModalSrc) return;
-      const w = window.open('', '_blank');
-      if (!w) return alert("ಪಾಪ್-ಅಪ್ ಬ್ಲಾಕ್ ಆಗಿದೆ.");
-      w.document.write(`<html><head><title>${currentModalTitle}</title></head><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${currentModalSrc}" style="max-width:100%;max-height:100vh;" onload="window.print();"></body></html>`);
-      w.document.close();
-    }
+    function downloadDocImage() { if (!currentModalSrc) return; const a = document.createElement('a'); a.href = currentModalSrc; a.download = `${currentModalTitle.replace(/\s+/g, '_')}.jpg`; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+    function downloadDocAsPdf() { if (!currentModalSrc) return; const w = window.open('', '_blank'); if (!w) return alert("ಪಾಪ್-ಅಪ್ ಬ್ಲಾಕ್ ಆಗಿದೆ."); w.document.write(`<html><head><title>${currentModalTitle}</title></head><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${currentModalSrc}" style="max-width:100%;max-height:100vh;" onload="window.print();"></body></html>`); w.document.close(); }
 
     function filterMasterData() {
       const q = normalizeRegionText(document.getElementById('masterSearch').value);
       const packed = allOrders.filter(isOrderPackedByShop);
-      renderOrders(packed.filter(o => {
-        const loc = getShopLocationInfo(o);
-        return [o.orderId, o.id, o.productName, loc.shopName, loc.shopTaluk, loc.shopDistrict, loc.shopVillage, loc.custName, loc.custTaluk, loc.custDistrict, loc.custVillage]
-          .some(v => normalizeRegionText(v).includes(q));
-      }));
+      renderOrders(packed.filter(o => { const loc = getShopLocationInfo(o); return [o.orderId, o.id, o.productName, loc.shopName, loc.shopTaluk, loc.shopDistrict, loc.shopVillage, loc.custName, loc.custTaluk, loc.custDistrict, loc.custVillage].some(v => normalizeRegionText(v).includes(q)); }));
       renderShops(allShops.filter(s => [s.shopName, s.id, s.taluk, s.district, s.village].some(v => normalizeRegionText(v).includes(q))));
       renderCustomers(allCustomers.filter(c => [c.name, c.phone, c.taluk, c.district, c.village].some(v => normalizeRegionText(v).includes(q))));
     }
