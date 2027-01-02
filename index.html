@@ -89,6 +89,7 @@
     .m-btn { padding: 8px 4px; border: none; background: #e0e0e0; border-radius: 6px; font-weight: 700; font-size: 0.68rem; cursor: pointer; }
     .m-btn.active { background: var(--secondary); color: #fff; }
     .m-btn.agent-btn { background: #fff3e0; color: #e65100; border: 1.5px solid #ff9800; }
+    .m-btn.api-btn { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #2e7d32; }
 
     .search-wrap { position: relative; display: flex; gap: 6px; align-items: center; }
     .search-input { flex: 1; padding: 10px; border: 1.5px solid #90caf9; border-radius: 6px; font-size: 0.85rem; }
@@ -109,6 +110,21 @@
     .btn-call { background: #00897b; }
     .btn-gps { background: #0277bd; }
     .btn-gps.online { background: #1b5e20; box-shadow: 0 0 0 2px #a5d6a7; }
+
+    /* API Key Target Selector Boxes */
+    .api-target-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+    .api-target-box {
+      border: 2px solid #cfd8dc; background: #fff; border-radius: 8px; padding: 8px 6px;
+      text-align: center; cursor: pointer; font-size: 0.72rem; font-weight: 800; color: #37474f;
+      transition: all 0.2s ease;
+    }
+    .api-target-box.active { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; box-shadow: 0 2px 6px rgba(46,125,50,0.2); }
+    .api-target-box small { display: block; font-size: 0.62rem; font-weight: 600; margin-top: 2px; color: #546e7a; }
+    .api-input { width: 100%; padding: 9px 10px; border: 1.5px solid #90caf9; border-radius: 6px; font-size: 0.82rem; margin: 5px 0 8px 0; }
+    .api-vault-note { background: #fff8e1; border: 1px solid #ffcc80; color: #bf360c; border-radius: 6px; padding: 7px 9px; font-size: 0.72rem; line-height: 1.45; margin-bottom: 8px; }
+    .checklist-item { display: flex; align-items: flex-start; gap: 7px; font-size: 0.74rem; padding: 5px 0; border-bottom: 1px dashed #cfd8dc; }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input { margin-top: 2px; accent-color: #2e7d32; }
 
     .status-pill-paid { display: inline-block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
     .status-pill-pending { display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; }
@@ -312,7 +328,8 @@
         <button class="m-btn" data-tab="deliveryTab" onclick="switchTab('deliveryTab', this)">🏢 ತಾಲೂಕು ಹಬ್</button>
         <button class="m-btn" data-tab="customersTab" onclick="switchTab('customersTab', this)">🛍️ ಗ್ರಾಹಕರು</button>
         <button class="m-btn" data-tab="returnsTab" onclick="switchTab('returnsTab', this)">🔄 ರಿಟರ್ನ್ಸ್</button>
-        <button class="m-btn agent-btn" style="grid-column: span 2;" onclick="openAgentsModal()">👥 ಏಜೆಂಟ್ಸ್ (<span id="agentsNavTopCount">0</span>)</button>
+        <button class="m-btn agent-btn" onclick="openAgentsModal()">👥 ಏಜೆಂಟ್ಸ್ (<span id="agentsNavTopCount">0</span>)</button>
+        <button class="m-btn api-btn" data-tab="apiKeyTab" onclick="switchTab('apiKeyTab', this)">🔑 API ಕೀ & ಪೇ</button>
         <button class="m-btn" data-tab="historyTab" style="grid-column: span 2;" onclick="switchTab('historyTab', this)">✅ ಡೆಲಿವರಿ & ಕ್ಯಾನ್ಸಲ್ ಹಳೆಯದು</button>
       </div>
 
@@ -324,6 +341,65 @@
       <div id="searchJumpBanner" class="search-jump-banner">
         <span id="searchJumpText"></span>
         <button type="button" class="btn btn-primary" onclick="jumpToMatchedOrderTab()">⚡ ಆರ್ಡರ್ ಇರುವ ಟ್ಯಾಬ್‌ಗೆ ಹೋಗಿ</button>
+      </div>
+    </div>
+
+    <!-- ಹೊಸ API KEY, PAYOUT & PLAY STORE READINESS TAB -->
+    <div id="apiKeyTab" style="display:none;">
+      <h3 style="font-size:0.9rem; margin-bottom:8px; color:#1b5e20;">🔑 ಮಾಸ್ಟರ್ API ಕೀ ಸೆಟ್ಟಿಂಗ್ಸ್ (ಗ್ರಾಹಕ / ಡೆಲಿವರಿ ಹಬ್ / ಅಂಗಡಿ)</h3>
+
+      <div class="card-box" style="border-left:4px solid #2e7d32;">
+        <b>1. ಯಾವ ಆ್ಯಪ್‌ಗೆ API Key ಜೋಡಿಸಬೇಕು? (ಆಪ್ಷನ್ ಬಾಕ್ಸ್):</b>
+        <div class="api-target-grid">
+          <div id="apiTarget_customer" class="api-target-box active" onclick="selectApiTarget('customer')">
+            🛍️ ಗ್ರಾಹಕರು
+            <small>Checkout Key ID</small>
+          </div>
+          <div id="apiTarget_delivery" class="api-target-box" onclick="selectApiTarget('delivery')">
+            🚚 ಡೆಲಿವರಿ ಹಬ್
+            <small>Commission / Hub</small>
+          </div>
+          <div id="apiTarget_shop" class="api-target-box" onclick="selectApiTarget('shop')">
+            🏪 ಅಂಗಡಿ
+            <small>Shop Payout</small>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; margin:6px 0;">
+          <label style="font-size:0.76rem; font-weight:700;">ಮೋಡ್:</label>
+          <select id="razorpayModeSelect" style="padding:6px 8px; border:1px solid #90caf9; border-radius:6px; font-size:0.76rem; font-weight:700;">
+            <option value="TEST">🧪 Test Mode</option>
+            <option value="LIVE">🟢 Live Mode</option>
+          </select>
+        </div>
+
+        <label style="font-size:0.74rem; font-weight:800;">Razorpay Key ID (<span id="apiTargetLabel">ಗ್ರಾಹಕರು</span>):</label>
+        <input type="text" id="razorpayKeyIdInput" class="api-input" placeholder="rzp_test_... ಅಥವಾ rzp_live_...">
+
+        <label style="font-size:0.74rem; font-weight:800;">Payout / Route Backend Endpoint URL (ಅಂಗಡಿ & ಹಬ್ ಪೇಮೆಂಟ್‌ಗೆ):</label>
+        <input type="url" id="payoutBackendUrlInput" class="api-input" placeholder="https://your-server.cloudfunctions.net/payout">
+
+        <div class="api-vault-note">
+          🔒 <b>ಸುರಕ್ಷತಾ ನಿಯಮ:</b> ಈ ಪ್ಯಾನಲ್‌ನಲ್ಲಿ <b>Key ID</b> ಮಾತ್ರ ಸೇವ್ ಆಗುತ್ತದೆ ಮತ್ತು ಅದು <b>ನಿಮಗೆ ಮಾತ್ರ</b> (Master Admin) ಕಾಣುತ್ತದೆ. <code>Secret Key</code> ಅನ್ನು HTML/ಮೊಬೈಲ್ ಕೋಡ್‌ನಲ್ಲಿ ಇಡಬೇಡಿ — ಅಂಗಡಿ/ಹಬ್‌ಗೆ ನೇರ ಪೇಮೆಂಟ್ ಕಳಿಸಲು ಮೇಲಿನ Backend Endpoint (Razorpay Route/Payouts) ಬಳಸಿ.
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-success" style="flex:1; padding:8px;" onclick="saveRazorpayApiConfig()">💾 ಸೇವ್ & ಸಿಂಕ್ ಮಾಡಿ</button>
+          <button type="button" class="btn btn-primary" style="flex:1; padding:8px;" onclick="testRazorpayCheckoutPreview()">⚡ ಟೆಸ್ಟ್ ಪೇಮೆಂಟ್ ಸಿದ್ಧತೆ</button>
+        </div>
+        <div id="apiSyncStatusBox" style="margin-top:8px; font-size:0.73rem; color:#1b5e20; font-weight:700;"></div>
+      </div>
+
+      <div class="card-box" style="border-left:4px solid #1976d2;">
+        <b>2. Google Play Store ರಿಜೆಕ್ಟ್ ಆಗದಿರಲು ಕಂಡೀಶನ್‌ಗಳು & ಲಿಂಕ್‌ಗಳು:</b>
+        <input type="url" id="privacyPolicyUrlInput" class="api-input" placeholder="Privacy Policy URL (https://...)">
+        <input type="url" id="refundPolicyUrlInput" class="api-input" placeholder="Refund & Cancellation Policy URL (https://...)">
+        <div class="checklist-item"><input type="checkbox" id="chk_privacy"><span>Privacy Policy ಲಿಂಕ್ ಆ್ಯಪ್ ಒಳಗೆ ಮತ್ತು Play Console ನಲ್ಲಿ ಇದೆ.</span></div>
+        <div class="checklist-item"><input type="checkbox" id="chk_datasafety"><span>Data Safety Form ನಲ್ಲಿ GPS ಲೊಕೇಶನ್, ಫೋನ್ ನಂಬರ್ ಬಳಕೆ ನಿಖರವಾಗಿದೆ.</span></div>
+        <div class="checklist-item"><input type="checkbox" id="chk_delacc"><span>Account Deletion (ಖಾತೆ ಅಳಿಸುವ) ಆಯ್ಕೆ ಲಭ್ಯವಿದೆ.</span></div>
+        <div class="checklist-item"><input type="checkbox" id="chk_webhook"><span>Razorpay Webhook / Payment Verification ಸಕ್ರಿಯವಾಗಿದೆ (24-ಗಂಟೆ ಸೆಟಲ್‌ಮೆಂಟ್ ಪಾರದರ್ಶಕ).</span></div>
+        <div class="checklist-item"><input type="checkbox" id="chk_pwa"><span>Manifest, Offline fallback, Error handling ಸಿದ್ಧವಿದೆ (ಬರೀ ಖಾಲಿ WebView ಅಲ್ಲ).</span></div>
+        <button type="button" class="btn btn-dark" style="width:100%; margin-top:6px; padding:8px;" onclick="savePlayStoreChecklist()">✅ Play Store ಸಿದ್ಧತೆ ಸೇವ್ ಮಾಡಿ</button>
       </div>
     </div>
 
@@ -409,8 +485,133 @@
   <script>
     let allShops = [], allProducts = [], allDeliveryBoys = [], allAgents = [], allAgentPayRequests = [], allCustomers = [], allOrders = [], allBanners = [], allWithdrawals = [], allSettlementRequests = [], allShopConfirmations = [], allShopMemberships = {}, allLiveRoutes = {};
     let deferredPrompt = null, currentModalSrc = '', currentModalTitle = 'Document', lastMatchedTabId = 'ordersTab';
+    let currentApiTarget = 'customer';
+    let razorpayConfigCache = {
+      mode: 'TEST',
+      payoutBackendUrl: '',
+      keys: { customer: '', delivery: '', shop: '' },
+      playStore: { privacyUrl: '', refundUrl: '', checks: {} }
+    };
     const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
     const autoPickupSyncedIds = new Set();
+
+    function selectApiTarget(target) {
+      currentApiTarget = target;
+      ['customer', 'delivery', 'shop'].forEach(t => {
+        const el = document.getElementById(`apiTarget_${t}`);
+        if (el) el.classList.toggle('active', t === target);
+      });
+      const labels = { customer: 'ಗ್ರಾಹಕರು', delivery: 'ಡೆಲಿವರಿ ಹಬ್', shop: 'ಅಂಗಡಿ' };
+      const lbl = document.getElementById('apiTargetLabel');
+      if (lbl) lbl.innerText = labels[target] || target;
+      const inp = document.getElementById('razorpayKeyIdInput');
+      if (inp) inp.value = razorpayConfigCache.keys?.[target] || '';
+    }
+
+    async function loadRazorpayApiConfig() {
+      try {
+        if (!window.db) return;
+        const snap = await window.getDoc(window.doc(window.db, 'settings', 'razorpay_config'));
+        if (snap.exists()) {
+          const d = snap.data();
+          razorpayConfigCache = {
+            mode: d.mode || 'TEST',
+            payoutBackendUrl: d.payoutBackendUrl || '',
+            keys: {
+              customer: d.keys?.customer || '',
+              delivery: d.keys?.delivery || '',
+              shop: d.keys?.shop || ''
+            },
+            playStore: d.playStore || { privacyUrl: '', refundUrl: '', checks: {} }
+          };
+        }
+      } catch (e) {}
+      const modeSel = document.getElementById('razorpayModeSelect');
+      if (modeSel) modeSel.value = razorpayConfigCache.mode || 'TEST';
+      const urlInp = document.getElementById('payoutBackendUrlInput');
+      if (urlInp) urlInp.value = razorpayConfigCache.payoutBackendUrl || '';
+      const pUrl = document.getElementById('privacyPolicyUrlInput');
+      if (pUrl) pUrl.value = razorpayConfigCache.playStore?.privacyUrl || '';
+      const rUrl = document.getElementById('refundPolicyUrlInput');
+      if (rUrl) rUrl.value = razorpayConfigCache.playStore?.refundUrl || '';
+      ['privacy', 'datasafety', 'delacc', 'webhook', 'pwa'].forEach(k => {
+        const cb = document.getElementById(`chk_${k}`);
+        if (cb) cb.checked = Boolean(razorpayConfigCache.playStore?.checks?.[k]);
+      });
+      selectApiTarget(currentApiTarget);
+      renderApiSyncStatus();
+    }
+
+    function renderApiSyncStatus() {
+      const box = document.getElementById('apiSyncStatusBox');
+      if (!box) return;
+      const k = razorpayConfigCache.keys || {};
+      box.innerHTML = `
+        ✅ ಸೇವ್ ಆಗಿರುವ Key ID ಸ್ಥಿತಿ (${razorpayConfigCache.mode}):<br>
+        • ಗ್ರಾಹಕರು: ${k.customer ? '✔ ಸೆಟ್' : '❌ ಖಾಲಿ'} |
+        • ಡೆಲಿವರಿ ಹಬ್: ${k.delivery ? '✔ ಸೆಟ್' : '❌ ಖಾಲಿ'} |
+        • ಅಂಗಡಿ: ${k.shop ? '✔ ಸೆಟ್' : '❌ ಖಾಲಿ'}
+      `;
+    }
+
+    async function saveRazorpayApiConfig() {
+      const keyVal = (document.getElementById('razorpayKeyIdInput')?.value || '').trim();
+      const modeVal = document.getElementById('razorpayModeSelect')?.value || 'TEST';
+      const backendUrl = (document.getElementById('payoutBackendUrlInput')?.value || '').trim();
+      if (keyVal && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(keyVal)) {
+        alert('ಸರಿಯಾದ Razorpay Key ID (rzp_test_... ಅಥವಾ rzp_live_...) ಹಾಕಿ.');
+        return;
+      }
+      razorpayConfigCache.mode = modeVal;
+      razorpayConfigCache.payoutBackendUrl = backendUrl;
+      razorpayConfigCache.keys[currentApiTarget] = keyVal;
+
+      await window.setDoc(window.doc(window.db, 'settings', 'razorpay_config'), {
+        mode: modeVal,
+        payoutBackendUrl: backendUrl,
+        keys: razorpayConfigCache.keys,
+        updatedAt: window.serverTimestamp()
+      }, { merge: true });
+      renderApiSyncStatus();
+      alert(`✅ ${currentApiTarget} API Key ID ಸೇವ್ & ಸಿಂಕ್ ಆಗಿದೆ!`);
+    }
+
+    function testRazorpayCheckoutPreview() {
+      const activeKey = razorpayConfigCache.keys?.[currentApiTarget] || (document.getElementById('razorpayKeyIdInput')?.value || '').trim();
+      if (!activeKey) {
+        alert('ಮೊದಲು Key ID ಹಾಕಿ ಸೇವ್ ಮಾಡಿ.');
+        return;
+      }
+      if (typeof window.Razorpay !== 'function') {
+        alert(`🧪 Key ID (${activeKey}) ಸಿದ್ಧವಾಗಿದೆ. ಲೈವ್ ಪೇಮೆಂಟ್‌ಗಾಗಿ checkout.razorpay.com SDK ಲೋಡ್ ಮಾಡಿ.`);
+        return;
+      }
+      const rzp = new window.Razorpay({
+        key: activeKey,
+        amount: 100,
+        currency: 'INR',
+        name: 'ಪುನಂ ಮಾಸ್ಟರ್ ಚಾನಲ್',
+        description: `Test (${currentApiTarget})`
+      });
+      rzp.open();
+    }
+
+    async function savePlayStoreChecklist() {
+      const checks = {};
+      ['privacy', 'datasafety', 'delacc', 'webhook', 'pwa'].forEach(k => {
+        checks[k] = Boolean(document.getElementById(`chk_${k}`)?.checked);
+      });
+      razorpayConfigCache.playStore = {
+        privacyUrl: (document.getElementById('privacyPolicyUrlInput')?.value || '').trim(),
+        refundUrl: (document.getElementById('refundPolicyUrlInput')?.value || '').trim(),
+        checks
+      };
+      await window.setDoc(window.doc(window.db, 'settings', 'razorpay_config'), {
+        playStore: razorpayConfigCache.playStore,
+        updatedAt: window.serverTimestamp()
+      }, { merge: true });
+      alert('✅ Play Store ಸಿದ್ಧತೆ ಚೆಕ್‌ಲಿಸ್ಟ್ ಸೇವ್ ಆಗಿದೆ!');
+    }
 
     function getHubId(h) { return String(h?.id ?? h?.hubId ?? h?.partnerId ?? h?.docId ?? '').trim(); }
     function getShopId(s) { return String(s?.id ?? s?.shopId ?? s?.docId ?? '').trim(); }
@@ -944,14 +1145,15 @@
     function verifyMasterCode() {
       if (document.getElementById('masterCodeInput').value.trim() === "9353444070") {
         document.getElementById('authOverlay').style.display = 'none';
-        if (window.firebaseReady) loadMasterData();
-        else window.addEventListener('firebase-ready', loadMasterData, { once: true });
+        if (window.firebaseReady) { loadMasterData(); loadRazorpayApiConfig(); }
+        else window.addEventListener('firebase-ready', () => { loadMasterData(); loadRazorpayApiConfig(); }, { once: true });
       } else alert("ತಪ್ಪು ಕೋಡ್!");
     }
 
     function switchTab(tabId, btn) {
-      ['ordersTab','pickupTab','shopsTab','bannersTab','withdrawTab','deliveryTab','customersTab','returnsTab','historyTab'].forEach(id => {
-        document.getElementById(id).style.display = id === tabId ? 'block' : 'none';
+      ['ordersTab','pickupTab','shopsTab','bannersTab','withdrawTab','deliveryTab','customersTab','returnsTab','apiKeyTab','historyTab'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = id === tabId ? 'block' : 'none';
       });
       document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active'));
       const targetBtn = btn || document.querySelector(`.m-btn[data-tab="${tabId}"]`);
